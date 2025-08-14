@@ -2,10 +2,9 @@ import { Html5Qrcode } from "html5-qrcode";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   FaCamera,
-  FaGamepad,
   FaKeyboard,
   FaQrcode,
-  FaRedo,
+  FaRedo
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../stores/authStore";
@@ -303,31 +302,42 @@ const EnhancedQRScanner: React.FC = () => {
         }
 
         if (allowedGames.length === 0) {
-          setError(
-            "No games available for this card. The card may not be associated with any games."
-          );
+          setError("No games available for this card. Please contact support.");
           setIsLoading(false);
           return;
         }
 
-        setAvailableRoutes(allowedGames);
+        // MVP: Automatically select the first available game based on route_access
+        const selectedGame = allowedGames[0];
+        
+        // Show success message briefly, then auto-launch
         setScannedCard(cardData);
-        setSelectedRoute(allowedGames[0].id);
+        
+        // Auto-launch game after 1.5 seconds (user sees success message)
+        setTimeout(async () => {
+          try {
+            await startSession(
+              cardData.game_type_id,
+              cardData.id,
+              cardData.duration * 60
+            );
+            
+            // Navigate directly to the selected game based on card's route_access
+            navigate(selectedGame.path, {
+              state: {
+                cardDetails: cardData,
+                playerId: cardData.id,
+                fromScanner: true,
+                autoLaunched: true,
+              },
+            });
 
-        await startSession(
-          cardData.game_type_id,
-          cardData.id,
-          cardData.duration * 60
-        );
-        navigate(allowedGames[0].path, {
-          state: {
-            cardDetails: cardData,
-            playerId: cardData.id,
-            fromScanner: true,
-          },
-        });
-
-        await stopScanner();
+            await stopScanner();
+          } catch (err) {
+            setError("Failed to start game. Please try again.");
+            setIsLoading(false);
+          }
+        }, 1500);
       } catch (err) {
         console.error("Unexpected error in handleScan:", err);
         setError(
@@ -354,45 +364,7 @@ const EnhancedQRScanner: React.FC = () => {
     }
   };
 
-  const startGame = async (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    if (!scannedCard || !selectedRoute || isLoading) return;
 
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      await startSession(
-        scannedCard.game_type_id,
-        scannedCard.id,
-        scannedCard.duration * 60
-      );
-      // Find the correct route by route name (lowercase)
-      const selectedGameRoute = gameRoutes.find(
-        (route) =>
-          route.id === selectedRoute ||
-          route.name.toLowerCase() === selectedRoute.toLowerCase()
-      );
-      if (selectedGameRoute) {
-        // If user is not on the correct route, navigate automatically
-        if (location.pathname !== selectedGameRoute.path) {
-          navigate(selectedGameRoute.path, {
-            state: {
-              cardDetails: scannedCard,
-              playerId: scannedCard.id,
-              fromScanner: true,
-            },
-          });
-        }
-      } else {
-        setError("Selected game route is not allowed for this card.");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start game");
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Effect to handle session expiration messages
   useEffect(() => {
@@ -403,25 +375,7 @@ const EnhancedQRScanner: React.FC = () => {
     }
   }, [location.state]);
 
-  // Effect to auto-correct route after scanning
-  useEffect(() => {
-    if (scannedCard && selectedRoute) {
-      const correctGameRoute = gameRoutes.find(
-        (route) =>
-          route.id === selectedRoute ||
-          route.name.toLowerCase() === selectedRoute.toLowerCase()
-      );
-      if (correctGameRoute && location.pathname !== correctGameRoute.path) {
-        navigate(correctGameRoute.path, {
-          state: {
-            cardDetails: scannedCard,
-            playerId: scannedCard.id,
-            fromScanner: true,
-          },
-        });
-      }
-    }
-  }, [scannedCard, selectedRoute, location.pathname, navigate, gameRoutes]);
+
 
   useEffect(() => {
     getCameras();
@@ -629,28 +583,13 @@ const EnhancedQRScanner: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-gold-light font-semibold mb-3">
-                    <FaGamepad className="inline mr-2" />
-                    Select Game to Play:
-                  </label>
-                  <div className="grid grid-cols-1 gap-3">
-                    {scannedCard.allowedGames.map((game) => (
-                      <button
-                        key={game.id}
-                        onClick={() => setSelectedRoute(game.id)}
-                        className={`p-4 rounded-lg border-2 transition-all text-left ${
-                          selectedRoute === game.id
-                            ? "border-gold-primary bg-gold-primary/10 text-gold-light"
-                            : "border-gray-medium bg-gray-dark text-gray-light hover:border-gold-primary/50"
-                        }`}
-                      >
-                        <div className="font-semibold">{game.name}</div>
-                        <div className="text-sm opacity-75">
-                          {game.description || "Tap to select this game"}
-                        </div>
-                      </button>
-                    ))}
+                {/* MVP: Show auto-launch countdown */}
+                <div className="mt-4 text-center">
+                  <div className="text-green-400 text-lg font-bold">
+                    🎮 Launching {scannedCard.allowedGames[0]?.name}...
+                  </div>
+                  <div className="text-gold-light text-sm mt-2">
+                    Game will start automatically in a few seconds
                   </div>
                 </div>
 
@@ -662,15 +601,29 @@ const EnhancedQRScanner: React.FC = () => {
                     Scan Another Card
                   </button>
                   <button
-                    onClick={startGame}
-                    disabled={!selectedRoute || isLoading}
-                    className={`flex-1 py-3 px-4 rounded-lg font-bold transition-colors ${
-                      selectedRoute && !isLoading
-                        ? "bg-gold-primary hover:bg-gold-secondary text-black-primary"
-                        : "bg-gray-medium text-gray-light cursor-not-allowed"
-                    }`}
+                    onClick={() => {
+                      // Allow manual launch if user wants to start immediately
+                      const selectedGame = scannedCard.allowedGames[0];
+                      if (selectedGame) {
+                        startSession(
+                          scannedCard.game_type_id,
+                          scannedCard.id,
+                          scannedCard.duration * 60
+                        ).then(() => {
+                          navigate(selectedGame.path, {
+                            state: {
+                              cardDetails: scannedCard,
+                              playerId: scannedCard.id,
+                              fromScanner: true,
+                              autoLaunched: true,
+                            },
+                          });
+                        });
+                      }
+                    }}
+                    className="flex-1 py-3 px-4 bg-gold-primary hover:bg-gold-secondary text-black-primary rounded-lg font-bold transition-colors"
                   >
-                    {isLoading ? "Starting..." : "Start Game"}
+                    Start Game Now
                   </button>
                 </div>
               </div>
