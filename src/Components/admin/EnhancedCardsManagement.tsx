@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
-import { FaChartBar, FaDownload, FaFilter, FaHistory, FaIdCard, FaMoneyBillWave, FaPlus, FaSearch, FaSync, FaTrash } from "react-icons/fa";
+import { FaChartBar, FaDownload, FaFilter, FaHistory, FaIdCard, FaMoneyBillWave, FaPlus, FaQrcode, FaSearch, FaSync, FaTrash } from "react-icons/fa";
+import { Link } from "react-router-dom";
 import { supabase } from "../../supabaseClient";
 import LoadingSpinner from "../utility/LoadingSpinner";
 
@@ -368,6 +369,13 @@ export default function EnhancedCardsManagement() {
                 <FaPlus className="mr-2 inline" />
                 Create Card
               </button>
+              <Link
+                to="/admin/enhanced-card-generator"
+                className="px-4 py-2 bg-purple-500/20 hover:bg-purple-500/30 rounded-lg transition-all duration-300 border border-purple-500/30 hover:border-purple-500/50 text-purple-400 hover:text-purple-300"
+              >
+                <FaQrcode className="mr-2 inline" />
+                Generate Cards
+              </Link>
             </div>
           </div>
         </div>

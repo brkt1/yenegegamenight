@@ -5,6 +5,7 @@ import {
   FaCrown,
   FaGamepad,
   FaIdCard,
+  FaQrcode,
   FaShieldAlt,
   FaUsers
 } from "react-icons/fa";
@@ -32,7 +33,7 @@ const AdminComponents = {
   WinnerScanner: React.lazy(() => import("./WinnerScanner")),
   EnhancedCardsManagement: React.lazy(() => import("./EnhancedCardsManagement")),
   EnhancedCardGenerator: React.lazy(
-    () => import("../cards/EnhancedCardGenerator")
+    () => import("./EnhancedCardGenerator")
   ),
   EnhancedQRScanner: React.lazy(() => import("../cards/EnhancedQRScanner")),
   WinnerCardGenerator: React.lazy(() => import("../cards/WinnerCardGenerator")),
@@ -210,6 +211,19 @@ const AdminDashboard: React.FC = () => {
                 <div>
                   <h3 className="font-medium text-white mb-1">Card Management</h3>
                   <p className="text-sm text-gray-light">Manage game cards & revenue</p>
+                </div>
+              </Link>
+              
+              <Link 
+                to="/admin/enhanced-card-generator"
+                className="flex items-center p-4 bg-green-500/10 rounded-lg hover:bg-green-500/20 transition-all duration-300 border border-green-500/20 hover:border-green-500/40 group"
+              >
+                <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform">
+                  <FaQrcode className="w-6 h-6 text-green-400" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-white mb-1">Generate Cards</h3>
+                  <p className="text-sm text-gray-light">Create printable game cards</p>
                 </div>
               </Link>
             </div>
