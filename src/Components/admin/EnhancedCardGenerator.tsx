@@ -113,12 +113,24 @@ export default function EnhancedCardGenerator() {
         const cardNumber = Date.now() + Math.random() + i;
         console.log('Generating QR code for card:', i, cardNumber);
         
-        const qrCode = await QRCode.toDataURL(JSON.stringify({
-          cardId: cardNumber.toString(),
-          gameTypeId: config.gameTypeId,
-          duration: config.duration,
-          routeAccess: selectedGameType.route_access
-        }));
+        // Generate the full URL for the QR code
+        const baseUrl = window.location.origin;
+        const gameUrl = `${baseUrl}/${selectedGameType.route_access?.[0] || 'game'}`;
+        
+        // Create a proper URL that phone cameras will recognize as a web link
+        const qrData = `https://localhost:5174/game-select?cardId=${cardNumber}&gameType=${encodeURIComponent(selectedGameType.name)}&duration=${config.duration}`;
+        
+        console.log('QR Code Data for card', i, ':', qrData);
+        
+        const qrCode = await QRCode.toDataURL(qrData, {
+          width: 200, // Larger size for better scanning
+          margin: 2,  // Better margins
+          color: {
+            dark: '#000000',
+            light: '#FFFFFF'
+          },
+          errorCorrectionLevel: 'M' // Medium error correction for better reliability
+        });
 
         cards.push({
           id: `preview-${i}`,
@@ -191,17 +203,80 @@ export default function EnhancedCardGenerator() {
     // For now, we'll create a printable HTML version
     const printWindow = window.open('', '_blank');
     if (printWindow) {
-      printWindow.document.write(generatePrintableHTML());
-      printWindow.document.close();
-      printWindow.print();
+      try {
+        const html = await generatePrintableHTML();
+        console.log('HTML generated successfully, length:', html.length);
+        
+        // Write the HTML to the new window
+        printWindow.document.write(html);
+        printWindow.document.close();
+        
+        // Wait a bit for the content to load before printing
+        setTimeout(() => {
+          printWindow.print();
+        }, 500);
+      } catch (error) {
+        console.error('Error generating PDF:', error);
+        // Fallback to simple HTML
+        const fallbackHtml = `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Enhanced Cards - Fallback</title>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; }
+              .card { border: 1px solid #ccc; padding: 20px; margin: 10px; }
+            </style>
+          </head>
+          <body>
+            <h1>Enhanced Cards</h1>
+            <div class="card">
+              <h2>Test Card</h2>
+              <p>This is a test card to verify printing works.</p>
+            </div>
+          </body>
+          </html>
+        `;
+        printWindow.document.write(fallbackHtml);
+        printWindow.document.close();
+        printWindow.print();
+      }
     }
   };
 
-  const generatePrintableHTML = () => {
+  const generatePrintableHTML = async () => {
     const selectedGameType = gameTypes.find(gt => gt.id === config.gameTypeId);
     const cardsPerPage = 12;
     const totalPages = Math.ceil(calculateTotalCards() / cardsPerPage);
 
+    // Get the current website URL
+    const baseUrl = window.location.origin;
+    
+    // Generate QR codes for all cards first
+    const qrCodes: string[] = [];
+    for (let i = 0; i < calculateTotalCards(); i++) {
+      const cardNumber = Date.now() + Math.random() + i;
+      // Create a proper URL that phone cameras will recognize as a web link
+      const qrData = `https://localhost:5174/game-select?cardId=${cardNumber}&gameType=${encodeURIComponent(selectedGameType?.name || 'Unknown')}&duration=${config.duration}`;
+      
+      try {
+        const qrCode = await QRCode.toDataURL(qrData, {
+          width: 200, // Larger size for better scanning
+          margin: 2,  // Better margins
+          color: {
+            dark: '#000000',
+            light: '#FFFFFF'
+          },
+          errorCorrectionLevel: 'M' // Medium error correction for better reliability
+        });
+        qrCodes.push(qrCode);
+      } catch (error) {
+        console.error('QR Code generation error:', error);
+        // Create a fallback QR code
+        qrCodes.push('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiBmaWxsPSIjRkZGRkZGIi8+Cjx0ZXh0IHg9IjQwIiB5PSI0NSIgdGV4dC1hbmNob3I9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiBmaWxsPSIjRkZGRkZGIi8+Cjx0ZXh0IHg9IjQwIiB5PSI0NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzMzIj5RUiBDb2RlPC90ZXh0Pgo8L3N2Zz4K');
+      }
+    }
+    
     let html = `
       <!DOCTYPE html>
       <html>
@@ -284,7 +359,7 @@ export default function EnhancedCardGenerator() {
           
           .qr-code-container {
             background: white;
-            padding: 2mm;
+            padding: 3mm; /* Increased padding for larger QR codes */
             border-radius: 2mm;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
             margin-bottom: 3mm;
@@ -296,10 +371,13 @@ export default function EnhancedCardGenerator() {
             justify-content: center;
           }
           
-          .qr-code svg {
-            width: 20mm;
-            height: 20mm;
+          .qr-code img {
+            width: 25mm; /* Increased size for better scanning */
+            height: 25mm;
+            display: block;
           }
+          
+
           
           .scan-text {
             font-size: 2.5mm;
@@ -444,25 +522,25 @@ export default function EnhancedCardGenerator() {
 
         const cardNumber = Date.now() + Math.random() + cardIndex;
         
+        const qrCodeIndex = page * cardsPerPage + i;
+        const qrCode = qrCodes[qrCodeIndex] || qrCodes[0]; // Fallback to first QR code if index out of bounds
+        
         html += `
           <div class="card">
             <div class="gold-border"></div>
             <div class="qr-section">
               <div class="qr-code-container">
                 <div class="qr-code">
-                  <svg width="20" height="20" viewBox="0 0 20 20">
-                    <rect width="20" height="20" fill="white"/>
-                    <text x="10" y="13" text-anchor="middle" font-size="4" fill="#333">QR</text>
-                  </svg>
+                  <img src="${qrCode}" alt="QR Code" style="width: 25mm; height: 25mm; display: block;" />
                 </div>
               </div>
               <div class="scan-text">SCAN TO PLAY</div>
               <div class="amharic-text">የነገ</div>
             </div>
             <div class="info-section">
-              <div class="logo-header">
+              <div class="logo-header w-12">
                 <div class="zion-logo">
-                  <img src="/zionlogo.png" alt="Zion Logo" />
+                  <img src="${baseUrl}/zionlogo.png" alt="Zion Logo" />
                 </div>
               </div>
               <div class="card-details">
@@ -474,7 +552,6 @@ export default function EnhancedCardGenerator() {
                   <div class="duration">${config.duration} min</div>
                   ${selectedGameType?.route_access && selectedGameType.route_access.length > 0 ? `<div class="route-access">${selectedGameType.route_access[0]}</div>` : ''}
                 </div>
-                <div class="card-type">Zion</div>
               </div>
             </div>
           </div>
@@ -489,6 +566,10 @@ export default function EnhancedCardGenerator() {
       </body>
       </html>
     `;
+
+    console.log('Generated HTML length:', html.length);
+    console.log('QR codes generated:', qrCodes.length);
+    console.log('Total cards to generate:', calculateTotalCards());
 
     return html;
   };
@@ -638,6 +719,15 @@ export default function EnhancedCardGenerator() {
                 💡 <strong>Tip:</strong> Use standard A4 paper in landscape orientation and ensure your printer is set to "No Margins" or "Borderless" for best results. 
                 The cards are designed to fit perfectly on A4 landscape sheets with standard 3.5" × 2" business card dimensions.
               </p>
+              <p className="text-xs text-blue-100 mt-2">
+                🔗 <strong>QR Codes:</strong> Each card contains a scannable QR code that links to <code className="bg-blue-900/50 px-1 rounded">https://localhost:5174/game-select</code> with card information for the active card system.
+              </p>
+              <p className="text-xs text-blue-100 mt-2">
+                📱 <strong>Scanning Tips:</strong> QR codes are now larger (200x200px) with better contrast for easier phone camera scanning.
+              </p>
+              <p className="text-xs text-blue-100 mt-2">
+                ⚠️ <strong>Note:</strong> If QR codes open in Notes app, ensure your phone camera recognizes them as URLs. Try scanning with a dedicated QR scanner app first.
+              </p>
             </div>
         </div>
 
@@ -669,16 +759,38 @@ export default function EnhancedCardGenerator() {
             </p>
             <div className="flex justify-center space-x-4">
               <button
-                onClick={() => {
-                  console.log('Test button clicked');
-                  toast.success('Test button works!');
-                  console.log('Current config:', config);
-                  console.log('Game types:', gameTypes);
+                onClick={async () => {
+                  console.log('Test HTML generation');
+                  try {
+                    const html = await generatePrintableHTML();
+                    console.log('HTML generated successfully:', html.substring(0, 200) + '...');
+                    toast.success('HTML generation works! Check console for details.');
+                  } catch (error: any) {
+                    console.error('HTML generation failed:', error);
+                    toast.error('HTML generation failed: ' + (error.message || 'Unknown error'));
+                  }
                 }}
                 className="px-6 py-3 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg font-medium hover:text-red-300 transition-all duration-300 flex items-center border border-red-500/30 hover:border-red-500/50"
               >
                 <FaEye className="mr-2" />
-                Test Button
+                Test HTML Generation
+              </button>
+              
+              <button
+                onClick={() => {
+                  if (previewCards.length > 0) {
+                    const firstCard = previewCards[0];
+                    console.log('First card QR code data:', firstCard.qrCode);
+                    console.log('First card details:', firstCard);
+                    toast.success('Check console for QR code data');
+                  } else {
+                    toast.error('Generate preview cards first');
+                  }
+                }}
+                className="px-6 py-3 bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 rounded-lg font-medium hover:text-purple-300 transition-all duration-300 flex items-center border border-purple-500/30 hover:border-purple-500/50"
+              >
+                <FaEye className="mr-2" />
+                Debug QR Code
               </button>
               
               <button
