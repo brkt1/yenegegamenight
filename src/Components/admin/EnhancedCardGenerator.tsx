@@ -131,7 +131,9 @@ export default function EnhancedCardGenerator() {
       }
 
       console.log('Generated cards:', cards);
+      console.log('Setting preview cards state...');
       setPreviewCards(cards);
+      console.log('Preview cards state should be updated');
       toast.success(`Generated ${cards.length} preview cards`);
     } catch (err: any) {
       console.error('Error generating preview cards:', err);
@@ -207,148 +209,226 @@ export default function EnhancedCardGenerator() {
         <title>Enhanced Cards - ${selectedGameType?.name}</title>
         <style>
           @media print {
-            body { margin: 0; }
-            .page { page-break-after: always; }
+            @page {
+              size: A4 landscape;
+              margin: 0;
+            }
+            body { 
+              margin: 0; 
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            .page { 
+              page-break-after: always; 
+              page-break-inside: avoid;
+            }
             .page:last-child { page-break-after: avoid; }
           }
+          
           body { 
             font-family: Arial, sans-serif; 
-            margin: 20px; 
+            margin: 0; 
             background: white; 
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
+          
           .page { 
-            width: 210mm; 
-            height: 297mm; 
-            margin: 0 auto; 
-            padding: 10mm; 
+            width: 297mm; 
+            height: 210mm; 
+            margin: 0; 
+            padding: 5mm; 
             box-sizing: border-box;
             display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            grid-template-rows: repeat(2, 1fr);
-            gap: 5mm;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 2mm;
             background: white;
+            position: relative;
           }
+          
           .card {
-            border: 1px solid #ddd;
-            border-radius: 8px;
+            width: 88.9mm; /* 3.5 inches = 88.9mm */
+            height: 50.8mm; /* 2 inches = 50.8mm */
+            border: 0.5px solid #d1d5db;
+            border-radius: 2mm;
             display: flex;
-            height: 60mm;
             background: white;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            page-break-inside: avoid;
           }
+          
+          .gold-border {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1.5mm;
+            background: linear-gradient(90deg, #fcd34d, #f59e0b, #d97706);
+            border-radius: 2mm 2mm 0 0;
+          }
+          
           .qr-section {
             width: 66.67%;
-            background: #f8f9fa;
+            background: linear-gradient(to bottom right, #fef3c7, #fefce8);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 8px;
+            padding: 3mm;
+            position: relative;
+            overflow: hidden;
           }
+          
+          .qr-code-container {
+            background: white;
+            padding: 2mm;
+            border-radius: 2mm;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 3mm;
+          }
+          
+          .qr-code {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+          
+          .qr-code svg {
+            width: 20mm;
+            height: 20mm;
+          }
+          
+          .scan-text {
+            font-size: 2.5mm;
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 1mm;
+            letter-spacing: 0.05em;
+            text-align: center;
+          }
+          
+          .amharic-text {
+            font-size: 2.5mm;
+            font-weight: 600;
+            color: #d97706;
+            text-align: center;
+          }
+          
           .info-section {
             width: 33.33%;
             background: white;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 6px;
+            padding: 3mm;
             text-align: center;
-            border-left: 1px solid #fbbf24;
+            border-left: 0.5px solid #fbbf24;
           }
-          .game-logo {
-            width: 16px;
-            height: 16px;
-            display: flex;
+          
+          .logo-header {
+            text-align: center;
+            margin-bottom: 3mm;
+          }
+          
+          .zion-logo {
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 2px;
+            height: 8mm;
+            margin-bottom: 2mm;
           }
-          .game-logo img {
-            width: 100%;
+          
+          .zion-logo img {
             height: 100%;
+            width: auto;
             object-fit: contain;
           }
-          .cafe-logo {
-            width: 16px;
-            height: 16px;
-            background: white;
-            border-radius: 50%;
+          
+          .card-details {
             display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 2px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-            border: 1px solid #fbbf24;
-            padding: 2px;
+            flex-direction: column;
+            gap: 2mm;
           }
-          .cafe-logo img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
+          
+          .card-number-box {
+            background: #fef3c7;
+            padding: 2mm;
+            border: 0.5px solid #fbbf24;
+            border-radius: 1mm;
           }
+          
           .card-number {
-            font-size: 12px;
+            font-size: 3mm;
             font-weight: bold;
             color: #374151;
-            margin: 2px 0;
-            background: #fef3c7;
-            padding: 2px 4px;
-            border-radius: 4px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-            border: 1px solid #fbbf24;
+            text-align: center;
           }
+          
+          .game-info-box {
+            background: #fef3c7;
+            padding: 2mm;
+            border: 0.5px solid #fbbf24;
+            border-radius: 1mm;
+          }
+          
           .game-name {
-            font-size: 8px;
+            font-size: 2.5mm;
             font-weight: bold;
             color: #374151;
-            margin: 2px 0;
-            background: #fef3c7;
-            padding: 2px 4px;
-            border-radius: 4px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-            border: 1px solid #fbbf24;
+            text-align: center;
+            margin-bottom: 1mm;
           }
+          
           .duration {
-            font-size: 7px;
+            font-size: 2mm;
             color: #d97706;
-            margin: 1px 0;
+            text-align: center;
           }
+          
           .route-access {
-            font-size: 6px;
-            color: #92400e;
-            background: #fef3c7;
-            padding: 1px 4px;
-            border-radius: 8px;
-            margin: 2px 0;
-            font-weight: 500;
-            border: 1px solid #fbbf24;
+            font-size: 2mm;
+            color: #6b7280;
+            text-align: center;
+            margin-top: 1mm;
           }
-          .qr-code {
-            width: 32px;
-            height: 32px;
-            margin: 4px 0;
-          }
-          .scan-text {
-            font-size: 6px;
-            color: #92400e;
-            font-weight: bold;
-            margin-top: 2px;
-          }
+          
           .card-type {
-            font-size: 5px;
+            font-size: 2.5mm;
+            font-weight: bold;
             color: #d97706;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            text-align: center;
+            margin-top: 2mm;
           }
+
           .page-number {
             position: absolute;
-            bottom: 5mm;
+            bottom: 3mm;
             right: 5mm;
-            font-size: 12px;
+            font-size: 2.5mm;
             color: #666;
+            background: white;
+            padding: 1mm 2mm;
+            border-radius: 1mm;
+            border: 0.5px solid #d1d5db;
+          }
+          
+          /* Print-specific adjustments */
+          @media print {
+            .card {
+              box-shadow: none;
+              border: 0.5px solid #000;
+            }
+            
+            .qr-section {
+              background: #fef3c7 !important;
+            }
+            
+            .gold-border {
+              background: #f59e0b !important;
+            }
           }
         </style>
       </head>
@@ -366,28 +446,34 @@ export default function EnhancedCardGenerator() {
         
         html += `
           <div class="card">
+            <div class="gold-border"></div>
             <div class="qr-section">
-              <div class="qr-code">
-                <svg width="32" height="32" viewBox="0 0 32 32">
-                  <rect width="32" height="32" fill="white"/>
-                  <text x="16" y="20" text-anchor="middle" font-size="6" fill="#333">QR</text>
-                </svg>
+              <div class="qr-code-container">
+                <div class="qr-code">
+                  <svg width="20" height="20" viewBox="0 0 20 20">
+                    <rect width="20" height="20" fill="white"/>
+                    <text x="10" y="13" text-anchor="middle" font-size="4" fill="#333">QR</text>
+                  </svg>
+                </div>
               </div>
               <div class="scan-text">SCAN TO PLAY</div>
+              <div class="amharic-text">የነገ</div>
             </div>
             <div class="info-section">
-              <div>
-                <div class="game-logo">
+              <div class="logo-header">
+                <div class="zion-logo">
                   <img src="/zionlogo.png" alt="Zion Logo" />
                 </div>
               </div>
-              <div>
-                <div class="card-number">#${cardNumber.toString().slice(-6)}</div>
-                <div class="game-name">${selectedGameType?.name}</div>
-                <div class="duration">${config.duration} min</div>
-                ${selectedGameType?.route_access && selectedGameType.route_access.length > 0 ? `<div class="route-access">${selectedGameType.route_access[0]}</div>` : ''}
-              </div>
-              <div>
+              <div class="card-details">
+                <div class="card-number-box">
+                  <div class="card-number">#${cardNumber.toString().slice(-6)}</div>
+                </div>
+                <div class="game-info-box">
+                  <div class="game-name">${selectedGameType?.name}</div>
+                  <div class="duration">${config.duration} min</div>
+                  ${selectedGameType?.route_access && selectedGameType.route_access.length > 0 ? `<div class="route-access">${selectedGameType.route_access[0]}</div>` : ''}
+                </div>
                 <div class="card-type">Zion</div>
               </div>
             </div>
@@ -465,7 +551,7 @@ export default function EnhancedCardGenerator() {
             {/* Quantity */}
             <div>
               <label className="block text-sm font-medium text-gray-light mb-2">
-                Cards per Page *
+                Cards per Page (Max 12) *
               </label>
               <input
                 type="number"
@@ -476,6 +562,9 @@ export default function EnhancedCardGenerator() {
                 max="12"
                 required
               />
+              <p className="text-xs text-gray-400 mt-1">
+                A4 Landscape: 4 columns × 3 rows = 12 business cards per page
+              </p>
             </div>
 
             {/* Number of Pages */}
@@ -524,6 +613,32 @@ export default function EnhancedCardGenerator() {
               </label>
             </div>
           </div>
+        </div>
+
+        {/* A4 Printing Information */}
+        <div className="bg-blue-900/20 rounded-xl border border-blue-500/30 p-6 mb-8">
+          <h3 className="text-lg font-semibold text-blue-300 mb-3 flex items-center">
+            <FaPrint className="mr-2" />
+            A4 Printing Format
+          </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-blue-200">
+              <div>
+                <p className="mb-2"><strong>Page Size:</strong> A4 Landscape (297mm × 210mm)</p>
+                <p className="mb-2"><strong>Layout:</strong> 4 columns × 3 rows = 12 cards per page</p>
+                <p className="mb-2"><strong>Card Size:</strong> 3.5" × 2" (88.9mm × 50.8mm)</p>
+              </div>
+              <div>
+                <p className="mb-2"><strong>Margins:</strong> 5mm around the page</p>
+                <p className="mb-2"><strong>Gap Between Cards:</strong> 2mm</p>
+                <p className="mb-2"><strong>Print Quality:</strong> Optimized for standard printers</p>
+              </div>
+            </div>
+                      <div className="mt-4 p-3 bg-blue-800/30 rounded-lg">
+              <p className="text-xs text-blue-100">
+                💡 <strong>Tip:</strong> Use standard A4 paper in landscape orientation and ensure your printer is set to "No Margins" or "Borderless" for best results. 
+                The cards are designed to fit perfectly on A4 landscape sheets with standard 3.5" × 2" business card dimensions.
+              </p>
+            </div>
         </div>
 
         {/* Summary and Cost */}
@@ -586,6 +701,8 @@ export default function EnhancedCardGenerator() {
           </div>
         </div>
 
+
+
         {/* Preview Cards */}
         {previewCards.length > 0 && (
           <div className="bg-black-secondary rounded-xl border border-gray-dark p-8">
@@ -593,84 +710,76 @@ export default function EnhancedCardGenerator() {
               <FaEye className="mr-3 text-green-400" />
               Preview Cards
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-  {previewCards.map((card) => (
-    <div key={card.id} className="bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden group">
-      {/* Business Card Layout */}
-      <div className="flex h-56 relative">
-        {/* Golden decorative elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-10 -left-10 w-40 h-40 bg-gradient-to-br from-yellow-100 to-amber-200 rounded-full opacity-20 group-hover:opacity-30 transition-opacity"></div>
-          <div className="absolute -bottom-8 -right-8 w-32 h-32 bg-gradient-to-br from-amber-200 to-yellow-300 rounded-full opacity-15 group-hover:opacity-25 transition-opacity"></div>
-        </div>
-        
-        {/* Left Side - QR Code */}
-        <div className="w-2/3 flex items-center justify-center p-6 relative">
-          {/* Modern golden frame */}
-          <div className="absolute inset-4 border-2 border-amber-200 rounded-xl opacity-30 group-hover:opacity-50 transition-opacity"></div>
-          
-          <div className="text-center relative z-10">
-            <div className="p-2 bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl inline-block mb-3 shadow-inner">
-              <img 
-                src={card.qrCode} 
-                alt="QR Code" 
-                className="w-28 h-28 mx-auto border border-amber-200 rounded-lg bg-white p-1"
-              />
-            </div>
-            <div className="text-xs text-amber-700 font-medium tracking-wider">SCAN TO PLAY</div>
-            <div className="text-xs text-amber-600 font-semibold mt-1 tracking-wider">እንደ ኢትዮጵያ ሰው</div>
-          </div>
-        </div>
-        
-        {/* Right Side - Card Information */}
-        <div className="w-1/3 bg-white p-4 flex flex-col justify-between border-l border-amber-100 relative z-10">
-          {/* Header with Zion Logo */}
-          <div className="text-center">
-            <div className="inline-flex items-center justify-center h-12 mb-2">
-              <img 
-                src="/zionlogo.png" 
-                alt="Zion Logo" 
-                className="h-full object-contain filter drop-shadow-sm"
-              />
-            </div>
-          </div>
-          
-          {/* Main Card Info */}
-          <div className="text-center space-y-3">
-            <div className="bg-gradient-to-b from-amber-50 to-yellow-50 rounded-xl p-2 border border-amber-100 shadow-inner">
-              <div className="text-sm font-bold text-gray-800 tracking-tight">
-                #{card.cardNumber.toString().slice(-6)}
-              </div>
-            </div>
             
-            <div className="bg-gradient-to-b from-amber-50 to-yellow-50 rounded-xl p-2 border border-amber-100 shadow-inner">
-              <div className="text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wider">
-                {card.gameType}
-              </div>
-              <div className="text-xs text-amber-600 font-medium">
-                {card.duration} min
-              </div>
-            </div>
-            
-            {/* Route Access Badge */}
-            {card.routeAccess.length > 0 && (
-              <div className="bg-gradient-to-r from-amber-100 to-yellow-100 rounded-full px-3 py-1 shadow-sm">
-                <div className="text-xs text-amber-800 font-medium tracking-wider">
-                  {card.routeAccess[0]}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {previewCards.map((card) => (
+                <div key={card.id} className="bg-white rounded-xl shadow-lg border border-gray-200 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden relative">
+                  {/* Golden Top Border */}
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500"></div>
+                  
+                  {/* Business Card Layout */}
+                  <div className="flex h-52">
+                    {/* Left Side - QR Code */}
+                    <div className="w-2/3 bg-gradient-to-br from-amber-50 to-yellow-50 flex items-center justify-center p-4 relative overflow-hidden">
+                      {/* Golden Pattern Background */}
+                      <div className="absolute inset-0 opacity-5">
+                        <div className="absolute top-0 left-0 w-8 h-8 border-2 border-amber-400 rounded-full"></div>
+                        <div className="absolute top-4 right-4 w-6 h-6 border-2 border-yellow-400 rounded-full"></div>
+                        <div className="absolute bottom-4 left-4 w-4 h-4 border-2 border-amber-500 rounded-full"></div>
+                      </div>
+                      
+                      <div className="text-center relative z-10">
+                        <div className="bg-white p-1 rounded-lg inline-block shadow-lg">
+                          <img 
+                            src={card.qrCode} 
+                            alt="QR Code" 
+                            className="w-24 h-24 mx-auto rounded-xl"
+                          />
+                        </div>
+                        <div className="text-xs font-semibold text-amber-700 mt-3 tracking-widest">SCAN TO PLAY</div>
+                        <div className="text-xs text-amber-600 font-semibold mt-1">የነገ</div>
+                      </div>
+                    </div>
+                    
+                    {/* Right Side - Card Information */}
+                    <div className="w-1/3 bg-white p-4 flex flex-col justify-between border-l border-amber-200">
+                      {/* Header with Zion Logo */}
+                      <div className="text-center">
+                        <div className="inline-flex items-center justify-center h-10 mb-2">
+                          <img 
+                            src="/zionlogo.png" 
+                            alt="Zion Logo" 
+                            className="w-12 object-contain"
+                          />
+                        </div>
+                      </div>
+                      
+                      {/* Main Card Info */}
+                      <div className="space-y-3">
+                        <div className="bg-amber-50 rounded-lg p-2">
+                          <div className="text-sm font-bold text-gray-800 text-center">
+                            #<span className="text-amber-600">{card.cardNumber.toString().slice(-6)}</span>
+                          </div>
+                        </div>
+                        
+                        <div className="bg-amber-50 rounded-lg p-2">
+                          <div className="text-xs font-semibold text-gray-700 text-center">
+                            {card.gameType}
+                          </div>
+                          <div className="text-xs text-amber-600 text-center">
+                            {card.duration} min
+                          </div>
+                        </div>
+                        
+                       
+                      </div>
+                      
+                     
                 </div>
-              </div>
-            )}
-          </div>
-          
-          {/* Footer with Zion Text */}
-          <div className="text-center">
-            <div className="text-xs font-semibold text-amber-700 uppercase tracking-widest">Zion</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  ))}
-</div>
+                  </div>
+                </div>
+              ))}
+            </div>
             
             <div className="mt-6 text-center">
               <button
@@ -678,7 +787,7 @@ export default function EnhancedCardGenerator() {
                 className="px-6 py-3 bg-green-500/20 hover:bg-green-500/30 text-green-400 rounded-lg font-medium hover:text-green-300 transition-all duration-300 flex items-center mx-auto border border-green-500/30 hover:border-green-500/50"
               >
                 <FaPrint className="mr-2" />
-                Print Preview
+                Print A4 Layout
               </button>
             </div>
           </div>
