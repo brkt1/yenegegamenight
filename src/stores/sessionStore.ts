@@ -1,12 +1,13 @@
 import { create } from "zustand";
-import { useAuthStore } from "./authStore";
 import { TimeService } from "../services/timeService";
+import { useAuthStore } from "./authStore";
 
 interface GameSession {
   id: string;
   playerId: string;
   playerName: string;
-  gameTypeId: string;
+  gameTypeId: string; // Frontend game ID (e.g., 'trivia', 'truth-dare')
+  databaseGameTypeId?: string; // Database UUID for backend operations
   startTime: Date;
   endTime?: Date;
   duration: number;
@@ -24,9 +25,10 @@ interface SessionState {
 
   // Actions
   startSession: (
-    gameTypeId: string,
+    gameTypeId: string, // Frontend game ID (e.g., 'trivia', 'truth-dare')
     playerName: string,
-    duration: number
+    duration: number,
+    databaseGameTypeId?: string // Optional database UUID
   ) => Promise<void>;
   endSession: (finalScore?: number) => Promise<void>;
   updateScore: (score: number, stage?: number, streak?: number) => void;
@@ -82,9 +84,10 @@ export const useSessionStore = create<SessionState>((set, get) => {
     isExpired: false,
 
     startSession: async (
-      gameTypeId: string,
+      gameTypeId: string, // Frontend game ID (e.g., 'trivia', 'truth-dare')
       playerName: string,
-      duration: number
+      duration: number,
+      databaseGameTypeId?: string // Optional database UUID
     ) => {
       try {
         const sessionId = generateSessionId();
@@ -95,6 +98,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
           playerId,
           playerName,
           gameTypeId,
+          databaseGameTypeId,
           startTime: new Date(),
           duration,
           isActive: true,
@@ -162,7 +166,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
                 stage: updatedSession.stage,
                 sessionId: updatedSession.id,
                 streak: updatedSession.streak,
-                gameTypeId: updatedSession.gameTypeId,
+                gameTypeId: updatedSession.databaseGameTypeId || updatedSession.gameTypeId, // Use database ID for backend
               }),
             });
           } catch (error) {

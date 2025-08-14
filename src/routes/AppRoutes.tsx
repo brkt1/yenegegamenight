@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AccessDenied from "../Components/utility/AccessDenied";
 import LoadingSpinner from "../Components/utility/LoadingSpinner";
 import WrongGameType from "../Components/utility/WrongGameType";
+import RouteProtection from "../Components/game/RouteProtection";
 import { useAuthStore } from "../stores/authStore";
 
 // Lazy-loaded components
@@ -108,7 +109,9 @@ const AppRoutes: React.FC = () => (
         path="/lovers"
         element={
           <ProtectedRoute>
-            <Lovers />
+            <RouteProtection requiredGameType="lovers">
+              <Lovers />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />
@@ -116,7 +119,9 @@ const AppRoutes: React.FC = () => (
         path="/friends"
         element={
           <ProtectedRoute>
-            <Friends />
+            <RouteProtection requiredGameType="friends">
+              <Friends />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />
@@ -124,7 +129,9 @@ const AppRoutes: React.FC = () => (
         path="/game-mode"
         element={
           <ProtectedRoute>
-            <LoveGameMode />
+            <RouteProtection requiredGameType="lovers">
+              <LoveGameMode />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />
@@ -132,7 +139,9 @@ const AppRoutes: React.FC = () => (
         path="/friends-game-mode"
         element={
           <ProtectedRoute>
-            <FriendsGameMode />
+            <RouteProtection requiredGameType="friends">
+              <FriendsGameMode />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />
@@ -140,7 +149,9 @@ const AppRoutes: React.FC = () => (
         path="/game-screen"
         element={
           <ProtectedRoute>
-            <GameScreen />
+            <RouteProtection requiredGameType="truth-dare">
+              <GameScreen />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />
@@ -148,7 +159,9 @@ const AppRoutes: React.FC = () => (
         path="/trivia-game"
         element={
           <ProtectedRoute>
-            <TriviaGame />
+            <RouteProtection requiredGameType="trivia">
+              <TriviaGame />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />
@@ -156,7 +169,9 @@ const AppRoutes: React.FC = () => (
         path="/truth-or-dare"
         element={
           <ProtectedRoute>
-            <TruthOrDare />
+            <RouteProtection requiredGameType="truth-dare">
+              <TruthOrDare />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />
@@ -164,7 +179,9 @@ const AppRoutes: React.FC = () => (
         path="/rock-paper-scissors"
         element={
           <ProtectedRoute>
-            <RockPaperScissors />
+            <RouteProtection requiredGameType="rock-paper-scissors">
+              <RockPaperScissors />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />
@@ -172,7 +189,9 @@ const AppRoutes: React.FC = () => (
         path="/emoji-game"
         element={
           <ProtectedRoute>
-            <EmojiGame />
+            <RouteProtection requiredGameType="emoji">
+              <EmojiGame />
+            </RouteProtection>
           </ProtectedRoute>
         }
       />

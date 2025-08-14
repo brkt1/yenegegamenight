@@ -264,10 +264,9 @@ const EnhancedQRScanner: React.FC = () => {
         }
         const activation = result.card;
 
-        // effective_routes may contain game names, ids, or paths (e.g., ['emoji game'])
+        // Determine the game to play automatically based on card
         const allowedGames = gameRoutes.filter((game) => {
           return activation.effective_routes.some((route: string) => {
-            // Normalize for case-insensitive comparison
             const routeNorm = route.trim().toLowerCase();
             return (
               routeNorm === game.id.toLowerCase() ||
@@ -279,11 +278,20 @@ const EnhancedQRScanner: React.FC = () => {
           });
         });
 
+        if (allowedGames.length === 0) {
+          setError("No games available for this card. Please contact support.");
+          setIsLoading(false);
+          return;
+        }
+
+        // MVP: Automatically select the first available game based on route_access
+        const selectedGame = allowedGames[0];
+        
         const cardData: ScannedCardData = {
           id: activation.id,
           card_number: activation.card_number.toString(),
           duration: activation.duration,
-          game_type_id: activation.game_type_id,
+          game_type_id: activation.game_type_id, // This is the UUID from game_types table
           game_name: activation.game_name,
           game_description: activation.game_description,
           card_routes: activation.card_routes || [],
@@ -301,15 +309,6 @@ const EnhancedQRScanner: React.FC = () => {
           return;
         }
 
-        if (allowedGames.length === 0) {
-          setError("No games available for this card. Please contact support.");
-          setIsLoading(false);
-          return;
-        }
-
-        // MVP: Automatically select the first available game based on route_access
-        const selectedGame = allowedGames[0];
-        
         // Show success message briefly, then auto-launch
         setScannedCard(cardData);
         
@@ -317,9 +316,10 @@ const EnhancedQRScanner: React.FC = () => {
         setTimeout(async () => {
           try {
             await startSession(
-              cardData.game_type_id,
-              cardData.id,
-              cardData.duration * 60
+              selectedGame.id, // Use the selected game's ID (e.g., 'trivia', 'truth-dare')
+              `Player_${Date.now()}`, // Generate a player name
+              cardData.duration * 60, // Duration in seconds
+              cardData.game_type_id // Database UUID for backend operations
             );
             
             // Navigate directly to the selected game based on card's route_access
@@ -329,6 +329,7 @@ const EnhancedQRScanner: React.FC = () => {
                 playerId: cardData.id,
                 fromScanner: true,
                 autoLaunched: true,
+                selectedGameId: selectedGame.id, // Pass the selected game ID
               },
             });
 
@@ -606,9 +607,10 @@ const EnhancedQRScanner: React.FC = () => {
                       const selectedGame = scannedCard.allowedGames[0];
                       if (selectedGame) {
                         startSession(
-                          scannedCard.game_type_id,
-                          scannedCard.id,
-                          scannedCard.duration * 60
+                          selectedGame.id, // Use the selected game's ID (e.g., 'trivia', 'truth-dare')
+                          `Player_${Date.now()}`, // Generate a player name
+                          scannedCard.duration * 60, // Duration in seconds
+                          scannedCard.game_type_id // Database UUID for backend operations
                         ).then(() => {
                           navigate(selectedGame.path, {
                             state: {
@@ -616,6 +618,7 @@ const EnhancedQRScanner: React.FC = () => {
                               playerId: scannedCard.id,
                               fromScanner: true,
                               autoLaunched: true,
+                              selectedGameId: selectedGame.id, // Pass the selected game ID
                             },
                           });
                         });

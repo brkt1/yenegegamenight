@@ -123,22 +123,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (profileError) throw profileError;
 
-      const { data: permissionsData, error: permissionsError } = await supabase
-        .from("profile_permissions")
-        .select("permission_name")
-        .eq("profile_id", session.user.id);
+      // Try to fetch permissions, but don't fail if the table doesn't exist
+      let permissions: string[] = [];
+      try {
+        const { data: permissionsData, error: permissionsError } = await supabase
+          .from("profile_permissions")
+          .select("permission_name")
+          .eq("profile_id", session.user.id);
 
-      if (permissionsError) throw permissionsError;
+        if (!permissionsError && permissionsData) {
+          permissions = permissionsData.map((p: any) => p.permission_name);
+        }
+      } catch (permissionsError) {
+        console.log("Permissions table not accessible, using default permissions");
+      }
 
-      console.log("fetchProfile permissionsData:", permissionsData);
+      // If no permissions found, use default permissions based on profile role
+      if (permissions.length === 0 && profileData?.role) {
+        permissions = [profileData.role];
+      }
+
+      console.log("fetchProfile permissionsData:", permissions);
 
       set({ 
         profile: profileData,
-        permissions: permissionsData.map((p: any) => p.permission_name) 
+        permissions: permissions
       });
 
     } catch (error) {
       console.error("Error fetching profile or permissions:", error);
+      // Set default permissions if profile fetch fails
+      set({ 
+        profile: null,
+        permissions: ['USER'] // Default to basic user permissions
+      });
     }
   },
 

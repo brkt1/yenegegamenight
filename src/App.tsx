@@ -3,17 +3,20 @@ import React, { createContext, useEffect, useMemo } from "react";
 import { unstable_HistoryRouter as HistoryRouter } from "react-router-dom";
 import "./App.css";
 import GameTimer from "./Components/game/GameTimer";
+import GlobalSessionProtection from "./Components/game/GlobalSessionProtection";
+import SessionExpiryHandler from "./Components/game/SessionExpiryHandler";
+import SessionStatus from "./Components/game/SessionStatus";
 import ErrorBoundary from "./Components/utility/ErrorBoundary";
 import LoadingSpinner from "./Components/utility/LoadingSpinner";
 import UserNav from "./Components/utility/UserNav";
 import AppRoutes from "./routes/AppRoutes";
+import { TimeService } from "./services/timeService";
 import { useAuthStore } from "./stores/authStore";
 import { useSessionStore } from "./stores/sessionStore";
 
 interface TimeContextType {
   remainingTime: number;
   startTimer: (duration: number) => void;
-  pauseTimer: () => void;
   resetTimer: (options?: { time?: number; expire?: boolean }) => void;
   isExpired: boolean;
   formatTime: (seconds: number) => string;
@@ -28,12 +31,7 @@ const App: React.FC = () => {
   const {
     remainingTime,
     isTimerActive,
-    startTimer,
-    pauseTimer,
-    resetTimer,
     isExpired,
-    formatTime,
-    updateTimer,
   } = useSessionStore();
   const { initialize, loading: authLoading } = useAuthStore();
 
@@ -45,21 +43,31 @@ const App: React.FC = () => {
   const contextValue = useMemo(
     () => ({
       remainingTime,
-      startTimer,
-      pauseTimer,
-      resetTimer,
+      startTimer: (duration: number) => TimeService.initializeTimer(duration),
+      resetTimer: (options?: { time?: number; expire?: boolean }) => {
+        // TimeService doesn't have reset with options, so we'll clear and reinitialize
+        TimeService.clearTimer();
+        if (options?.time) {
+          TimeService.initializeTimer(options.time / 60);
+        }
+      },
       isExpired,
-      formatTime,
-      updateTimer,
+      formatTime: (seconds: number) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+      },
+      updateTimer: (remainingTime: number, isExpired: boolean) => {
+        // This function can be used to manually update timer state if needed
+        TimeService.clearTimer();
+        if (remainingTime > 0) {
+          TimeService.initializeTimer(remainingTime / 60);
+        }
+      },
     }),
     [
       remainingTime,
-      startTimer,
-      pauseTimer,
-      resetTimer,
       isExpired,
-      formatTime,
-      updateTimer,
     ]
   );
 
@@ -78,6 +86,9 @@ const App: React.FC = () => {
             <>
               <UserNav />
               {isTimerActive && <GameTimer />}
+              <GlobalSessionProtection />
+              <SessionExpiryHandler />
+              <SessionStatus />
               <AppRoutes />
             </>
           )}
