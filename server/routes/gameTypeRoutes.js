@@ -173,12 +173,48 @@ router.delete(
   async (req, res) => {
     try {
       const { id } = req.params;
+      
+      // First check if there are associated cards
+      const { data: associatedCards, error: cardsError } = await supabase
+        .from("enhanced_cards")
+        .select("id, card_number")
+        .eq("game_type_id", id)
+        .limit(1);
+
+      if (cardsError) {
+        console.error("Error checking associated cards:", cardsError);
+        return res.status(500).json({ error: "Failed to check associated data" });
+      }
+
+      if (associatedCards && associatedCards.length > 0) {
+        return res.status(409).json({ 
+          error: "Cannot delete game type: It has associated cards",
+          details: "This game type has associated enhanced cards that prevent deletion. Please remove all associated cards first.",
+          associatedData: "enhanced_cards"
+        });
+      }
+
+      // Check for other potential foreign key relationships
+      // You can add more checks here for other tables if needed
+      
+      // Attempt to delete the game type
       const { error } = await supabase.from("game_types").delete().eq("id", id);
       if (error) {
-        return res.status(500).json({ error: "Failed to delete game type" });
+        console.error("Delete game type error:", error);
+        
+        if (error.code === '23503') { // Foreign key constraint violation
+          return res.status(409).json({ 
+            error: "Cannot delete game type: Foreign key constraint violation",
+            details: "This game type has associated data in other tables that prevents deletion."
+          });
+        }
+        
+        return res.status(500).json({ error: "Failed to delete game type: " + error.message });
       }
+      
       res.status(204).send();
     } catch (error) {
+      console.error("Delete game type error:", error);
       res.status(500).json({ error: "Failed to delete game type" });
     }
   }

@@ -1,9 +1,9 @@
 import React, { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import RouteProtection from "../Components/game/RouteProtection";
 import AccessDenied from "../Components/utility/AccessDenied";
 import LoadingSpinner from "../Components/utility/LoadingSpinner";
 import WrongGameType from "../Components/utility/WrongGameType";
-import RouteProtection from "../Components/game/RouteProtection";
 import { useAuthStore } from "../stores/authStore";
 
 // Lazy-loaded components
@@ -200,7 +200,7 @@ const AppRoutes: React.FC = () => (
       <Route
         path="/admin/*"
         element={
-          <RoleProtectedRoute allowedRoles={["ADMIN"]}>
+          <RoleProtectedRoute allowedRoles={["ADMIN", "SUPER_ADMIN"]}>
             <Admin />
           </RoleProtectedRoute>
         }
@@ -230,7 +230,22 @@ const AppRoutes: React.FC = () => (
         element={<EnhancedCardGenerator />}
       />
       <Route path="/winner-card-scanner" element={<WinnerCardScanner />} />
-      <Route path="/winner-card-generator" element={<WinnerCardGenerator />} />
+      <Route 
+        path="/winner-card-generator" 
+        element={
+          <WinnerCardGenerator 
+            winnerData={{
+              playerId: '',
+              playerName: '',
+              gameType: '',
+              score: 0,
+              prize: '',
+              timestamp: new Date().toISOString(),
+              sessionId: ''
+            }}
+          />
+        } 
+      />
     </Routes>
   </Suspense>
 );

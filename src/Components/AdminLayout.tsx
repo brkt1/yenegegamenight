@@ -127,6 +127,14 @@ export default function AdminLayout({
             </li>
             <li>
               <Link
+                to="/admin/analytics"
+                className="block p-2 rounded hover:bg-black-secondary"
+              >
+                Game Analytics
+              </Link>
+            </li>
+            <li>
+              <Link
                 to="/admin/cards"
                 className="block p-2 rounded hover:bg-black-secondary"
               >

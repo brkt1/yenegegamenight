@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { FaCalendarAlt, FaCheckCircle, FaTimesCircle, FaTrophy } from 'react-icons/fa';
 import { useAuthStore } from '../../stores/authStore';
 
 const ITEMS_PER_PAGE = 10;
@@ -41,9 +42,15 @@ const WinnerList = () => {
 
     const formatBoolean = (value) => {
         return value ? (
-            <span className="px-2 py-1 bg-green-900/30 text-green-400 rounded-full text-xs">Yes</span>
+            <span className="inline-flex items-center px-2 py-1 bg-green-500/20 text-green-400 rounded-full text-xs border border-green-500/30">
+                <FaCheckCircle className="w-3 h-3 mr-1" />
+                Yes
+            </span>
         ) : (
-            <span className="px-2 py-1 bg-red-900/30 text-red-400 rounded-full text-xs">No</span>
+            <span className="inline-flex items-center px-2 py-1 bg-red-500/20 text-red-400 rounded-full text-xs border border-red-500/30">
+                <FaTimesCircle className="w-3 h-3 mr-1" />
+                No
+            </span>
         );
     };
 
@@ -51,114 +58,152 @@ const WinnerList = () => {
     const paginatedCertificates = certificates.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE);
 
     return (
-        <div className="min-h-screen bg-gray-900 p-4 sm:p-8">
-            <div className="max-w-6xl mx-auto">
-                <h2 className="text-3xl font-bold text-amber-400 mb-6">Winner Certificates</h2>
+        <div className="min-h-screen bg-black-primary text-cream p-6">
+            <div className="max-w-7xl mx-auto">
+                {/* Header */}
+                <div className="mb-8">
+                    <div className="flex items-center mb-6">
+                        <div className="p-3 rounded-xl bg-yellow-500/20 mr-4">
+                            <FaTrophy className="text-2xl text-yellow-400" />
+                        </div>
+                        <div>
+                            <h1 className="text-4xl font-bold text-white mb-2">Winner Certificates</h1>
+                            <p className="text-lg text-gray-light">Track and manage game winners and their prizes</p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Stats Card */}
+                <div className="bg-black-secondary rounded-xl border border-gray-dark p-6 mb-8">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div className="text-center">
+                            <div className="text-3xl font-bold text-yellow-400 mb-2">{certificates.length}</div>
+                            <div className="text-sm text-gray-light">Total Winners</div>
+                        </div>
+                        <div className="text-center">
+                            <div className="text-3xl font-bold text-green-400 mb-2">
+                                {certificates.filter(cert => cert.hasWonCoffee).length}
+                            </div>
+                            <div className="text-sm text-gray-light">Coffee Winners</div>
+                        </div>
+                        <div className="text-center">
+                            <div className="text-3xl font-bold text-purple-400 mb-2">
+                                {certificates.filter(cert => cert.hasWonPrize).length}
+                            </div>
+                            <div className="text-sm text-gray-light">Prize Winners</div>
+                        </div>
+                        <div className="text-center">
+                            <div className="text-3xl font-bold text-blue-400 mb-2">
+                                {certificates.filter(cert => cert.paid).length}
+                            </div>
+                            <div className="text-sm text-gray-light">Paid Out</div>
+                        </div>
+                    </div>
+                </div>
                 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-900/30 text-red-400 rounded-md">
-                        {error}
+                    <div className="mb-6 p-4 bg-red-500/20 text-red-400 rounded-xl border border-red-500/30">
+                        <div className="flex items-center">
+                            <FaTimesCircle className="w-5 h-5 mr-2" />
+                            {error}
+                        </div>
                     </div>
                 )}
 
-                <div className="bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-700">
+                {/* Winners Table */}
+                <div className="bg-black-secondary rounded-xl border border-gray-dark overflow-hidden">
                     <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-700">
-                            <thead className="bg-gray-900">
+                        <table className="min-w-full divide-y divide-gray-dark">
+                            <thead className="bg-gray-dark/30">
                                 <tr>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-amber-400 uppercase tracking-wider">Player Name</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-amber-400 uppercase tracking-wider">Game Type</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-amber-400 uppercase tracking-wider">Score</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-amber-400 uppercase tracking-wider">Coffee Won</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-amber-400 uppercase tracking-wider">Prize Won</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-amber-400 uppercase tracking-wider">Paid</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-amber-400 uppercase tracking-wider">Date</th>
+                                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-light uppercase tracking-wider">Player Name</th>
+                                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-light uppercase tracking-wider">Game Type</th>
+                                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-light uppercase tracking-wider">Score</th>
+                                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-light uppercase tracking-wider">Coffee Won</th>
+                                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-light uppercase tracking-wider">Prize Won</th>
+                                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-light uppercase tracking-wider">Paid</th>
+                                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-light uppercase tracking-wider">Date</th>
                                 </tr>
                             </thead>
-                            <tbody className="bg-gray-800 divide-y divide-gray-700">
+                            <tbody className="bg-black-secondary divide-y divide-gray-dark">
                                 {paginatedCertificates.map(cert => (
-                                    <tr key={cert.id} className="hover:bg-gray-700 transition-colors">
-                                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-300">{cert.playerName}</td>
-                                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-400">{cert.gameType}</td>
-                                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">{cert.score}</td>
-                                        <td className="px-4 py-4 whitespace-nowrap text-sm">
+                                    <tr key={cert.id} className="hover:bg-gray-dark/20 transition-colors">
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className="flex items-center">
+                                                <div className="w-8 h-8 rounded-full bg-yellow-500/20 flex items-center justify-center mr-3">
+                                                    <FaTrophy className="text-yellow-400 w-4 h-4" />
+                                                </div>
+                                                <div className="font-medium text-white">{cert.playerName}</div>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-gray-light">{cert.gameType}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <span className="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm border border-blue-500/30">
+                                                {cert.score}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
                                             {formatBoolean(cert.hasWonCoffee)}
                                         </td>
-                                        <td className="px-4 py-4 whitespace-nowrap text-sm">
+                                        <td className="px-6 py-4 whitespace-nowrap">
                                             {formatBoolean(cert.hasWonPrize)}
                                         </td>
-                                        <td className="px-4 py-4 whitespace-nowrap text-sm">
+                                        <td className="px-6 py-4 whitespace-nowrap">
                                             {formatBoolean(cert.paid)}
                                         </td>
-                                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-400">
-                                            {new Date(cert.created_at).toLocaleDateString('en-GB', {
-                                                day: '2-digit',
-                                                month: 'short',
-                                                year: 'numeric'
-                                            })}
+                                        <td className="px-6 py-4 whitespace-nowrap text-gray-light">
+                                            <div className="flex items-center">
+                                                <FaCalendarAlt className="w-4 h-4 mr-2 text-gray-medium" />
+                                                {new Date(cert.created_at).toLocaleDateString('en-GB', {
+                                                    day: '2-digit',
+                                                    month: 'short',
+                                                    year: 'numeric'
+                                                })}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
-                                {certificates.length === 0 && (
-                                    <tr>
-                                        <td colSpan="7" className="px-4 py-4 text-center text-gray-500">
-                                            No certificates found
-                                        </td>
-                                    </tr>
-                                )}
                             </tbody>
                         </table>
                     </div>
-                    <div className="bg-gray-900 px-4 py-3 flex items-center justify-between border-t border-gray-700 sm:px-6">
-                        <div className="flex-1 flex justify-between sm:hidden">
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                    <div className="mt-6 flex justify-center">
+                        <div className="flex items-center space-x-2">
                             <button
-                                onClick={() => setPage(page - 1)}
+                                onClick={() => setPage(Math.max(0, page - 1))}
                                 disabled={page === 0}
-                                className="relative inline-flex items-center px-4 py-2 border border-gray-700 text-sm font-medium rounded-md text-gray-300 bg-gray-800 hover:bg-gray-700"
+                                className="px-3 py-2 bg-black-secondary border border-gray-dark rounded-lg text-gray-light hover:text-white hover:border-gray-medium disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
                             >
                                 Previous
                             </button>
+                            
+                            <span className="px-3 py-2 text-gray-light">
+                                Page {page + 1} of {totalPages}
+                            </span>
+                            
                             <button
-                                onClick={() => setPage(page + 1)}
-                                disabled={page >= totalPages - 1}
-                                className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-700 text-sm font-medium rounded-md text-gray-300 bg-gray-800 hover:bg-gray-700"
+                                onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
+                                disabled={page === totalPages - 1}
+                                className="px-3 py-2 bg-black-secondary border border-gray-dark rounded-lg text-gray-light hover:text-white hover:border-gray-medium disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
                             >
                                 Next
                             </button>
                         </div>
-                        <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                            <div>
-                                <p className="text-sm text-gray-400">
-                                    Showing <span className="font-medium">{page * ITEMS_PER_PAGE + 1}</span> to <span className="font-medium">{Math.min((page + 1) * ITEMS_PER_PAGE, certificates.length)}</span> of <span className="font-medium">{certificates.length}</span> results
-                                </p>
-                            </div>
-                            <div>
-                                <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                                    <button
-                                        onClick={() => setPage(page - 1)}
-                                        disabled={page === 0}
-                                        className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-700 bg-gray-800 text-sm font-medium text-gray-400 hover:bg-gray-700"
-                                    >
-                                        <span className="sr-only">Previous</span>
-                                        <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                            <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-                                        </svg>
-                                    </button>
-                                    <button
-                                        onClick={() => setPage(page + 1)}
-                                        disabled={page >= totalPages - 1}
-                                        className="-ml-px relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-700 bg-gray-800 text-sm font-medium text-gray-400 hover:bg-gray-700"
-                                    >
-                                        <span className="sr-only">Next</span>
-                                        <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                            <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-                                        </svg>
-                                    </button>
-                                </nav>
-                            </div>
-                        </div>
                     </div>
-                </div>
+                )}
+
+                {certificates.length === 0 && !error && (
+                    <div className="text-center py-12">
+                        <div className="p-4 rounded-full bg-gray-dark/50 mx-auto mb-4 w-16 h-16 flex items-center justify-center">
+                            <FaTrophy className="text-2xl text-gray-light" />
+                        </div>
+                        <p className="text-gray-light text-lg">No winners found</p>
+                        <p className="text-gray-medium">Winners will appear here once games are completed</p>
+                    </div>
+                )}
             </div>
         </div>
     );
