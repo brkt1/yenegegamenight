@@ -1,36 +1,50 @@
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { supabase } from "@/supabaseClient";
-import { RarityBadge } from "./CardVisuals/RarityBadge";
-import { PlayerAvatar } from "./CardVisuals/PlayerAvatar";
-import { StatsRadarChart } from "./CardVisuals/StatsRadarChart";
-import { AttributePills } from "./CardVisuals/AttributePills";
-import { DurationBar } from "./CardVisuals/DurationBar"; 
+import React, { useEffect, useState } from "react";
+import { toast } from "react-hot-toast";
+
+interface EnhancedCard {
+  id: string;
+  card_number: number;
+  duration: number;
+  game_type_id: string;
+  route_access: string[];
+  used: boolean;
+  created_at: string;
+  player_id: string | null;
+  created_by: string | null;
+  player_name?: string;
+  player_position?: string;
+  player_team?: string;
+  card_rarity?: string;
+  game_type?: string;
+}
+
 export default function EnhancedCardsTable() {
-  const [cards, setCards] = useState<any[]>([]);
+  const [cards, setCards] = useState<EnhancedCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchCards = async () => {
-      try {
-        setLoading(true);
-        const { data, error } = await supabase
-          .from("enhanced_cards")
-          .select(`*`)
-          .order("created_at", { ascending: false });
-          
-        if (error) throw error;
-        setCards(data || []);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchCards();
   }, []);
+
+  const fetchCards = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from("enhanced_cards")
+        .select(`*`)
+        .order("created_at", { ascending: false });
+        
+      if (error) throw error;
+      setCards(data || []);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Permanently delete this card?")) return;
@@ -42,8 +56,9 @@ export default function EnhancedCardsTable() {
       
       if (error) throw error;
       setCards(cards.filter(card => card.id !== id));
+      toast.success("Card deleted successfully");
     } catch (err: any) {
-      setError(err.message);
+      toast.error("Failed to delete card: " + err.message);
     }
   };
 
@@ -68,135 +83,130 @@ export default function EnhancedCardsTable() {
   }
 
   return (
-    <div className="bg-black-secondary rounded-xl overflow-hidden border border-yellow-700/50 shadow-lg">
-      <div className="grid grid-cols-12 bg-black-secondary text-cream p-4 font-bold text-sm border-b border-yellow-600/50">
-        <div className="col-span-1">CARD</div>
-        <div className="col-span-3">PLAYER</div>
-        <div className="col-span-2">TEAM</div>
-        <div className="col-span-2">STATS</div>
-        <div className="col-span-2">RARITY</div>
-        <div className="col-span-2 text-right">ACTIONS</div>
+    <div className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 shadow-lg">
+      {/* Header */}
+      <div className="bg-gray-700 text-white p-4 border-b border-gray-600">
+        <h2 className="text-xl font-bold">Enhanced Cards ({cards.length})</h2>
+        <p className="text-gray-300 text-sm mt-1">Manage game cards and their configurations</p>
       </div>
       
-      <div className="divide-y divide-yellow-900/50">
-        {cards.map((card) => (
-          <React.Fragment key={card.id}>
-            <div 
-              className="grid grid-cols-12 p-4 hover:bg-yellow-900/10 cursor-pointer transition-colors"
-              onClick={() => toggleExpand(card.id)}
-            >
-              <div className="col-span-1 flex items-center">
-                <div className="bg-black-primary border border-yellow-700 rounded-lg w-12 h-16 flex items-center justify-center">
-                  <span className="font-mono text-yellow-400 font-bold">#{card.card_number}</span>
-                </div>
-              </div>
-              
-              <div className="col-span-3 flex items-center">
-                <PlayerAvatar 
-                  name={card.player_name} 
-                  position={card.player_position} 
-                />
-                <div className="ml-3">
-                  <div className="font-bold text-white">{card.player_name}</div>
-                  <div className="text-xs text-gray-300">{card.player_position}</div>
-                </div>
-              </div>
-              
-              <div className="col-span-2 flex items-center">
-                <div className="bg-gray-800 px-3 py-1 rounded-full text-sm">
-                  {card.player_team}
-                </div>
-              </div>
-              
-              <div className="col-span-2">
-                <DurationBar duration={card.duration} max={90} />
-              </div>
-              
-              <div className="col-span-2">
-                <RarityBadge rarity={card.card_rarity} />
-              </div>
-              
-              <div className="col-span-2 flex justify-end space-x-2">
-                <Link
-                  to={`/admin/cards/${card.id}/edit`}
-                  className="text-yellow-500 hover:text-yellow-300 transition-colors"
-                  onClick={e => e.stopPropagation()}
-                >
-                  <PencilIcon />
-                </Link>
-                <button
-                  className="text-red-500 hover:text-red-300 transition-colors"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(card.id);
-                  }}
-                >
-                  <TrashIcon />
-                </button>
-                <button 
-                  className={`ml-2 transform transition-transform ${expandedCard === card.id ? 'rotate-180' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleExpand(card.id);
-                  }}
-                >
-                  <ChevronDownIcon />
-                </button>
-              </div>
-            </div>
-            
-            {expandedCard === card.id && (
-              <div className="grid grid-cols-12 gap-4 p-4 bg-black-primary/80">
-                <div className="col-span-5">
-                  <div className="text-sm font-bold text-yellow-500 mb-2">PLAYER STATS</div>
-                  <StatsRadarChart stats={card.player_stats} />
-                </div>
-                
-                <div className="col-span-4">
-                  <div className="text-sm font-bold text-yellow-500 mb-2">ATTRIBUTES</div>
-                  <AttributePills attributes={card.card_attributes} />
-                </div>
-                
-                <div className="col-span-3 text-sm">
-                  <div className="mb-2">
-                    <span className="text-gray-400">Created by: </span>
-                    <span className="text-white">{card.created_by}</span>
+      {/* Cards List */}
+      <div className="divide-y divide-gray-700">
+        {cards.length === 0 ? (
+          <div className="p-8 text-center text-gray-500">
+            <p className="text-lg">No cards found</p>
+            <p className="text-sm">Create some cards to get started</p>
+          </div>
+        ) : (
+          cards.map((card) => (
+            <React.Fragment key={card.id}>
+              <div 
+                className="p-4 hover:bg-gray-700/50 cursor-pointer transition-colors"
+                onClick={() => toggleExpand(card.id)}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-4">
+                    <div className="bg-gray-600 border border-gray-500 rounded-lg w-16 h-20 flex items-center justify-center">
+                      <span className="font-mono text-yellow-400 font-bold text-sm">#{card.card_number}</span>
+                    </div>
+                    
+                    <div>
+                      <h3 className="font-semibold text-white">
+                        {card.player_name || 'Unassigned Player'}
+                      </h3>
+                      <p className="text-sm text-gray-400">
+                        {card.player_position || 'No position'} • {card.player_team || 'No team'}
+                      </p>
+                      <p className="text-sm text-gray-400">
+                        Duration: {card.duration}min • Game: {card.game_type || 'Unknown'}
+                      </p>
+                    </div>
                   </div>
-                  <div className="mb-2">
-                    <span className="text-gray-400">Created at: </span>
-                    <span className="text-white">
-                      {new Date(card.created_at).toLocaleDateString()}
+                  
+                  <div className="flex items-center space-x-2">
+                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                      card.used 
+                        ? 'bg-red-600/20 text-red-400' 
+                        : 'bg-green-600/20 text-green-400'
+                    }`}>
+                      {card.used ? 'Used' : 'Available'}
                     </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Game type: </span>
-                    <span className="text-yellow-400">{card.game_type}</span>
+                    
+                    <button
+                      className="text-gray-400 hover:text-red-400 transition-colors p-2"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(card.id);
+                      }}
+                      title="Delete card"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                    
+                    <button 
+                      className="text-gray-400 hover:text-white transition-colors p-2"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleExpand(card.id);
+                      }}
+                      title={expandedCard === card.id ? "Hide details" : "Show details"}
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
                   </div>
                 </div>
               </div>
-            )}
-          </React.Fragment>
-        ))}
+              
+              {expandedCard === card.id && (
+                <div className="p-4 bg-gray-700/30 border-t border-gray-600">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <h4 className="text-sm font-semibold text-yellow-400 mb-2">Card Details</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Card ID:</span>
+                          <span className="text-white font-mono">{card.id}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Created:</span>
+                          <span className="text-white">{new Date(card.created_at).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Created by:</span>
+                          <span className="text-white">{card.created_by || 'N/A'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Player ID:</span>
+                          <span className="text-white">{card.player_id || 'Unassigned'}</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <h4 className="text-sm font-semibold text-yellow-400 mb-2">Route Access</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {card.route_access && card.route_access.length > 0 ? (
+                          card.route_access.map((route, index) => (
+                            <span key={index} className="px-2 py-1 bg-yellow-600/20 text-yellow-300 text-xs rounded-full">
+                              {route}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-gray-500 text-sm">No routes configured</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </React.Fragment>
+          ))
+        )}
       </div>
     </div>
   );
 }
-
-// Icons for actions
-const PencilIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-  </svg>
-);
-
-const TrashIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-    <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-  </svg>
-);
-
-const ChevronDownIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-  </svg>
-);

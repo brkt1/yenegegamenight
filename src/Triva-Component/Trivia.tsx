@@ -1,27 +1,25 @@
-import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  FaQuestionCircle, 
-  FaPlayCircle, 
-  FaArrowRight, 
-  FaTrophy, 
+import { Dialog } from '@headlessui/react';
+import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useEffect, useState } from "react";
+import {
   FaClock,
-  FaGamepad,
-  FaMedal,
   FaCoffee,
+  FaGamepad,
   FaHome,
-  FaRedo,
+  FaMedal,
   FaMoneyBillWave,
+  FaPlayCircle,
+  FaQuestionCircle,
+  FaRedo,
+  FaTrophy,
   FaUser
 } from "react-icons/fa";
-import { supabase } from "../supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
-import CertificateGenerator from '../Components/utility/CertificateGenerator';
 import { GameSessionGuard } from '../Components/game/GameSessionGuard';
-import { useAuthStore } from '../stores/authStore';
 import GlobalLeaderboard from '../Components/utility/GlobalLeaderboard';
-import { Dialog } from '@headlessui/react';
+import { useAuthStore } from '../stores/authStore';
+import { supabase } from "../supabaseClient";
 
 // Reward thresholds
 const REWARD_THRESHOLDS = {
@@ -281,28 +279,194 @@ const TriviaGame = () => {
         }
       }
 
-      // Save score to leaderboard
-      await supabase.from("scores").insert({
-        player_name: playerName,
-        player_id: playerId,
-        score: score,
-        game_type_id: "trivia", // Use game_type_id instead of game_type
-        stage: currentStage,
-        session_id: sessionId,
-        streak: maxStreak
-      });
+      // Save score to leaderboard using local API
+      try {
+        const authToken = session?.access_token;
+        if (!authToken) {
+          console.log("No authentication token available, using anonymous endpoint");
+          
+          // Try to save score using anonymous endpoint
+          try {
+            const response = await fetch('http://localhost:3001/api/scores/anonymous', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                playerName: playerName,
+                playerId: playerId,
+                score: score,
+                gameTypeId: "trivia",
+                stage: currentStage,
+                sessionId: sessionId,
+                streak: maxStreak
+              }),
+            });
+            
+            if (!response.ok) {
+              throw new Error(`Failed to save score anonymously: ${response.status}`);
+            }
+            
+            console.log("Score saved anonymously");
+            return;
+          } catch (anonymousError) {
+            console.error("Anonymous score save failed, falling back to local storage:", anonymousError);
+            
+            // Fallback to local storage
+            const localScores = JSON.parse(localStorage.getItem('localScores') || '[]');
+            localScores.push({
+              playerName,
+              playerId,
+              score,
+              gameTypeId: "trivia",
+              stage: currentStage,
+              sessionId,
+              streak: maxStreak,
+              timestamp: new Date().toISOString()
+            });
+            localStorage.setItem('localScores', JSON.stringify(localScores));
+            console.log("Score saved locally as fallback");
+            return;
+          }
+        }
 
-      // Save certificate if reward earned
-      if (rewardEarned) {
-        await supabase.from("certificates").insert({
-          player_name: playerName,
-          player_id: playerId,
-          game_type_id: "trivia", // Use game_type_id instead of game_type
-          score: score,
-          reward_type: rewardEarned,
-          timestamp: new Date().toISOString(),
-          session_id: sessionId
+        const response = await fetch('http://localhost:3001/api/scores/user', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({
+            playerName: playerName,
+            playerId: playerId,
+            score: score,
+            gameTypeId: "trivia", // Use gameTypeId instead of game_type_id
+            stage: currentStage,
+            sessionId: sessionId,
+            streak: maxStreak
+          }),
         });
+        
+        if (!response.ok) {
+          throw new Error(`Failed to save score: ${response.status}`);
+        }
+      } catch (error) {
+        console.error("Failed to save score:", error);
+        
+        // Fallback: Store score locally
+        try {
+          const localScores = JSON.parse(localStorage.getItem('localScores') || '[]');
+          localScores.push({
+            playerName,
+            playerId,
+            score,
+            gameTypeId: "trivia",
+            stage: currentStage,
+            sessionId,
+            streak: maxStreak,
+            timestamp: new Date().toISOString()
+          });
+          localStorage.setItem('localScores', JSON.stringify(localScores));
+        } catch (localError) {
+          console.error("Failed to save score locally:", localError);
+        }
+        
+        // Continue with the game flow even if score saving fails
+      }
+
+      // Save certificate if reward earned using local API
+      if (rewardEarned) {
+        try {
+          const authToken = session?.access_token;
+          if (!authToken) {
+            console.log("No authentication token available, using anonymous endpoint for certificate");
+            
+            // Try to save certificate using anonymous endpoint
+            try {
+              const response = await fetch('http://localhost:3001/api/certificates/anonymous', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  playerName: playerName,
+                  playerId: playerId,
+                  score: score,
+                  gameTypeId: "trivia",
+                  rewardType: rewardEarned,
+                  timestamp: new Date().toISOString(),
+                  sessionId: sessionId
+                }),
+              });
+              
+              if (!response.ok) {
+                throw new Error(`Failed to save certificate anonymously: ${response.status}`);
+              }
+              
+              console.log("Certificate saved anonymously");
+              return;
+            } catch (anonymousError) {
+              console.error("Anonymous certificate save failed, falling back to local storage:", anonymousError);
+              
+              // Fallback to local storage
+              const localCertificates = JSON.parse(localStorage.getItem('localCertificates') || '[]');
+              localCertificates.push({
+                playerName,
+                playerId,
+                score,
+                gameTypeId: "trivia",
+                rewardType: rewardEarned,
+                timestamp: new Date().toISOString(),
+                sessionId
+              });
+              localStorage.setItem('localCertificates', JSON.stringify(localCertificates));
+              console.log("Certificate saved locally as fallback");
+              return;
+            }
+          }
+
+          const response = await fetch('http://localhost:3001/api/certificates/user', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${authToken}`,
+            },
+            body: JSON.stringify({
+              playerName: playerName,
+              playerId: playerId,
+              gameTypeId: "trivia", // Use gameTypeId instead of game_type_id
+              score: score,
+              rewardType: rewardEarned,
+              timestamp: new Date().toISOString(),
+              sessionId: sessionId
+            }),
+          });
+          
+          if (!response.ok) {
+            throw new Error(`Failed to save certificate: ${response.status}`);
+          }
+        } catch (error) {
+          console.error("Failed to save certificate:", error);
+          
+          // Fallback: Store certificate locally
+          try {
+            const localCertificates = JSON.parse(localStorage.getItem('localCertificates') || '[]');
+            localCertificates.push({
+              playerName,
+              playerId,
+              score,
+              gameTypeId: "trivia",
+              rewardType: rewardEarned,
+              timestamp: new Date().toISOString(),
+              sessionId
+            });
+            localStorage.setItem('localCertificates', JSON.stringify(localCertificates));
+          } catch (localError) {
+            console.error("Failed to save certificate locally:", localError);
+          }
+          
+          // Continue with the game flow even if certificate saving fails
+        }
       }
 
       // Navigate to game result page
@@ -479,7 +643,7 @@ const TriviaGame = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={startGame}
-            disabled={playerName.trim().length < 3 || isLoading}
+            disabled={isLoading}
             className={`w-full py-4 bg-gradient-to-r from-yellow-400 to-yellow-500 
             text-indigo-900 rounded-xl font-bold uppercase tracking-wide 
             hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed 

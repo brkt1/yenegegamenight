@@ -1,21 +1,21 @@
-import React, { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { FaArrowLeft, FaDice, FaFire, FaHeart } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { FaHeart, FaFire, FaArrowLeft, FaDice } from "react-icons/fa";
-import { supabase } from "../supabaseClient";
 import { GameSessionGuard } from '../Components/game/GameSessionGuard';
+import { supabase } from "../supabaseClient";
 
 const LoverGameMode = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { subtype } = location.state || {};
 
-  const [type, setType] = useState(null);
-  const [questions, setQuestions] = useState([]);
-  const [currentQuestion, setCurrentQuestion] = useState(null);
+  const [type, setType] = useState<string | null>(null);
+  const [questions, setQuestions] = useState<any[]>([]);
+  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [subtypeState, setSubtype] = useState(subtype || "Normal");
-  const [questionHistory, setQuestionHistory] = useState([]);
+  const [questionHistory, setQuestionHistory] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchQuestions = async () => {
@@ -70,7 +70,7 @@ const LoverGameMode = () => {
     setType(null);
   };
 
-  const renderTypeButton = (buttonType) => {
+  const renderTypeButton = (buttonType: string) => {
     const isActive = type === buttonType;
     return (
       <motion.button
@@ -100,7 +100,7 @@ const LoverGameMode = () => {
     );
   };
 
-  const renderSubtypeButton = (subtypeOption) => {
+  const renderSubtypeButton = (subtypeOption: string) => {
     const isActive = subtypeState === subtypeOption;
     return (
       <motion.button
@@ -133,19 +133,19 @@ const LoverGameMode = () => {
   return (
     <GameSessionGuard>
       <div className="min-h-screen bg-gradient-to-br from-red-900  to-black text-white flex flex-col items-center justify-center p-4 sm:p-6 overflow-hidden">
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, type: "spring" }}
-        className="w-full max-w-2xl bg-black/40 backdrop-blur-2xl rounded-3xl shadow-2xl border-2 border-amber-400/30 p-6 sm:p-8 space-y-6"
-      >
-        <div className="flex justify-between items-center mb-6">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, type: "spring" }}
+          className="w-full max-w-2xl bg-black/40 backdrop-blur-2xl rounded-3xl shadow-2xl border-2 border-amber-400/30 p-6 sm:p-8 space-y-6"
+        >
+          <div className="flex justify-between items-center mb-6">
           <motion.h2 
             initial={{ x: -50, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-amber-600 font-['Bebas_Neue'] tracking-wide"
           >
-            Hello! Pleas choose 
+            Hello! Please choose 
           </motion.h2>
           <motion.button 
             whileHover={{ scale: 1.1, x: -2 }}
@@ -226,7 +226,8 @@ const LoverGameMode = () => {
             </motion.button>
           </div>
         )}
-      </motion.div>
+        </motion.div>
+      </div>
     </GameSessionGuard>
   );
 };

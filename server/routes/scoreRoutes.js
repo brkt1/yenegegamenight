@@ -104,6 +104,224 @@ router.delete(
   }
 );
 
+// Create score for authenticated user (no admin required)
+router.post("/user", authenticateUser, async (req, res) => {
+  try {
+    const {
+      playerName,
+      playerId,
+      score,
+      stage,
+      sessionId,
+      streak,
+      gameTypeId,
+    } = req.body;
+
+    // Validate required fields
+    if (!playerName || !playerId || score === undefined || !gameTypeId) {
+      return res.status(400).json({ 
+        error: "Missing required fields: playerName, playerId, score, gameTypeId" 
+      });
+    }
+
+    // Handle gameTypeId - can be either a UUID or a game type name
+    let actualGameTypeId = gameTypeId;
+    
+    // If it's not a UUID, try to look it up by name
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(gameTypeId)) {
+      try {
+        // Look up game type by name
+        const { data: gameTypeData, error: gameTypeError } = await supabase
+          .from("game_types")
+          .select("id")
+          .eq("name", gameTypeId)
+          .single();
+        
+        if (gameTypeError || !gameTypeData) {
+          // If game type doesn't exist, create it
+          const { data: newGameType, error: createError } = await supabase
+            .from("game_types")
+            .insert({
+              name: gameTypeId,
+              description: `Game type for ${gameTypeId}`
+            })
+            .select("id")
+            .single();
+          
+          if (createError || !newGameType) {
+            return res.status(400).json({ 
+              error: `Failed to create game type: ${gameTypeId}` 
+            });
+          }
+          
+          actualGameTypeId = newGameType.id;
+        } else {
+          actualGameTypeId = gameTypeData.id;
+        }
+      } catch (error) {
+        return res.status(400).json({ 
+          error: `Failed to process game type: ${gameTypeId}` 
+        });
+      }
+    }
+
+    // Create the score data object with only the fields that exist in the database
+    const scoreData = {
+      player_name: playerName,
+      player_id: playerId,
+      score,
+      timestamp: new Date(),
+    };
+
+    // Add optional fields if they exist in the database schema
+    if (stage !== undefined) scoreData.stage = stage;
+    if (sessionId !== undefined) scoreData.session_id = sessionId;
+    if (streak !== undefined) scoreData.streak = streak;
+    if (actualGameTypeId !== undefined) scoreData.game_type_id = actualGameTypeId;
+
+    const { data, error } = await supabase
+      .from("scores")
+      .insert(scoreData)
+      .select();
+
+    if (error || !data || data.length === 0) {
+      console.error("Database error:", error);
+      return res.status(500).json({ error: "Failed to create score" });
+    }
+
+    const newScore = data[0];
+    
+    // Fetch the game_type_name for the response (if game_types table exists)
+    try {
+      const { data: gameTypeData, error: gameTypeError } = await supabase
+        .from("game_types")
+        .select("name")
+        .eq("id", newScore.game_type_id);
+      
+      newScore.game_type_name =
+        gameTypeData && gameTypeData[0] ? gameTypeData[0].name : null;
+    } catch (error) {
+      // If game_types table doesn't exist, just continue without the name
+      newScore.game_type_name = null;
+    }
+    
+    res.status(201).json(newScore);
+  } catch (error) {
+    console.error("Error creating user score:", error);
+    res.status(500).json({ error: "Failed to create score" });
+  }
+});
+
+// Create score for anonymous users (no authentication required)
+router.post("/anonymous", async (req, res) => {
+  try {
+    const {
+      playerName,
+      playerId,
+      score,
+      stage,
+      sessionId,
+      streak,
+      gameTypeId,
+    } = req.body;
+
+    // Validate required fields
+    if (!playerName || !playerId || score === undefined || !gameTypeId) {
+      return res.status(400).json({ 
+        error: "Missing required fields: playerName, playerId, score, gameTypeId" 
+      });
+    }
+
+    // Handle gameTypeId - can be either a UUID or a game type name
+    let actualGameTypeId = gameTypeId;
+    
+    // If it's not a UUID, try to look it up by name
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(gameTypeId)) {
+      try {
+        // Look up game type by name
+        const { data: gameTypeData, error: gameTypeError } = await supabase
+          .from("game_types")
+          .select("id")
+          .eq("name", gameTypeId)
+          .single();
+        
+        if (gameTypeError || !gameTypeData) {
+          // If game type doesn't exist, create it
+          const { data: newGameType, error: createError } = await supabase
+            .from("game_types")
+            .insert({
+              name: gameTypeId,
+              description: `Game type for ${gameTypeId}`
+            })
+            .select("id")
+            .single();
+          
+          if (createError || !newGameType) {
+            return res.status(400).json({ 
+              error: `Failed to create game type: ${gameTypeId}` 
+            });
+          }
+          
+          actualGameTypeId = newGameType.id;
+        } else {
+          actualGameTypeId = gameTypeData.id;
+        }
+      } catch (error) {
+        return res.status(400).json({ 
+          error: `Failed to process game type: ${gameTypeId}` 
+        });
+      }
+    }
+
+    // Create the score data object with only the fields that exist in the database
+    const scoreData = {
+      player_name: playerName,
+      player_id: playerId,
+      score,
+      timestamp: new Date(),
+    };
+
+    // Add optional fields if they exist in the database schema
+    if (stage !== undefined) scoreData.stage = stage;
+    if (sessionId !== undefined) scoreData.session_id = sessionId;
+    if (streak !== undefined) scoreData.streak = streak;
+    if (actualGameTypeId !== undefined) scoreData.game_type_id = actualGameTypeId;
+
+    const { data, error } = await supabase
+      .from("scores")
+      .insert(scoreData)
+      .select();
+
+    if (error || !data || data.length === 0) {
+      console.error("Database error:", error);
+      return res.status(500).json({ error: "Failed to create score" });
+    }
+
+    const newScore = data[0];
+    
+    // Fetch the game_type_name for the response (if game_types table exists)
+    try {
+      const { data: gameTypeData, error: gameTypeError } = await supabase
+        .from("game_types")
+        .select("name")
+        .eq("id", newScore.game_type_id);
+      
+      newScore.game_type_name =
+        gameTypeData && gameTypeData[0] ? gameTypeData[0].name : null;
+    } catch (error) {
+      // If game_types table doesn't exist, just continue without the name
+      newScore.game_type_name = null;
+    }
+    
+    res.status(201).json(newScore);
+  } catch (error) {
+    console.error("Error creating anonymous score:", error);
+    res.status(500).json({ error: "Failed to create score" });
+  }
+});
+
 // Get game result by session and player ID (accessible by anyone)
 router.get("/result", async (req, res) => {
   try {

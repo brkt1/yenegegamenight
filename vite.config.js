@@ -106,14 +106,14 @@ export default defineConfig({
     hmr: {
       protocol: "ws",
       host: "localhost",
-      port: 5173,
-      clientPort: 5173,
+      port: 5174,
+      clientPort: 5174,
     },
     headers: {
       "Content-Security-Policy":
         "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'unsafe-inline' 'unsafe-eval' http://localhost:* https://www.gstatic.com https://translate.google.com; connect-src 'self' https://*.supabase.co ws://localhost:5173 http://localhost:3001 https://api.yenege.com https://api.yenege.com/api/* https://*.ingest.sentry.io https://www.gstatic.com https://translate.google.com https://fonts.gstatic.com https://lh3.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com data:; img-src 'self' data: https: https://www.gstatic.com https://fonts.gstatic.com https://lh3.googleusercontent.com; media-src 'self'; worker-src 'self' blob:;",
     },
-    port: 5173,
+    port: 5174,
     strictPort: true,
     open: true,
   },

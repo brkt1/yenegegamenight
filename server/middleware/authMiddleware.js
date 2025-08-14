@@ -1,5 +1,5 @@
 const pool = require("../db");
-const jwt = require("jsonwebtoken");
+const supabase = require("../supabaseClient");
 
 const authenticateUser = async (req, res, next) => {
   try {
@@ -8,16 +8,15 @@ const authenticateUser = async (req, res, next) => {
       return res.status(401).json({ error: "No token provided" });
     }
 
-    const SUPABASE_JWT_SECRET = process.env.SUPABASE_JWT_SECRET;
-
-    if (!SUPABASE_JWT_SECRET) {
-      console.error("SUPABASE_JWT_SECRET is not defined");
-      return res.status(500).json({ error: "Server configuration error" });
+    // Use Supabase client to verify the token
+    const { data: { user }, error } = await supabase.auth.getUser(token);
+    
+    if (error || !user) {
+      console.error("Token verification error:", error);
+      return res.status(401).json({ error: "Invalid token" });
     }
 
-    const decoded = jwt.verify(token, SUPABASE_JWT_SECRET);
-
-    req.user = { id: decoded.sub };
+    req.user = { id: user.id };
     next();
   } catch (authError) {
     console.error("Authentication error:", authError);

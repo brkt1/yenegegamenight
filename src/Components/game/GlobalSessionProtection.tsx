@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FaArrowLeft, FaClock, FaGamepad, FaTimes } from 'react-icons/fa';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSessionStore } from '../../stores/sessionStore';
@@ -11,7 +11,7 @@ const GlobalSessionProtection: React.FC = () => {
   const [showBanner, setShowBanner] = useState(false);
 
   // List of game routes that should NOT show the banner
-  const gameRoutes = [
+  const gameRoutes = useMemo(() => [
     '/trivia-game',
     '/truth-or-dare', 
     '/rock-paper-scissors',
@@ -21,10 +21,12 @@ const GlobalSessionProtection: React.FC = () => {
     '/game-mode',
     '/friends-game-mode',
     '/game-screen'
-  ];
+  ], []);
 
-  // Check if current location is a game route
-  const isOnGameRoute = gameRoutes.some(route => location.pathname.startsWith(route));
+  // Check if current location is a game route - memoized to prevent infinite re-renders
+  const isOnGameRoute = useMemo(() => {
+    return gameRoutes.some(route => location.pathname.startsWith(route));
+  }, [gameRoutes, location.pathname]);
 
   useEffect(() => {
     // Show banner if:

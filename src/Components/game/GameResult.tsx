@@ -1,7 +1,7 @@
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import LoadingSpinner from '../utility/LoadingSpinner';
 
 interface GameResultData {
@@ -31,16 +31,39 @@ const GameResult: React.FC = () => {
       }
 
       try {
-        // This endpoint needs to be created on the backend to fetch results for a session/player
+        // First try to fetch from server
         const response = await fetch(`http://localhost:3001/api/scores/result?sessionId=${sessionId}&playerId=${playerId}`);
         
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
+        if (response.ok) {
+          const data = await response.json();
+          setResult(data);
+          return;
         }
-
-        const data = await response.json();
-        setResult(data);
+        
+        // If server fails, check local storage
+        console.log("Server fetch failed, checking local storage");
+        const localScores = JSON.parse(localStorage.getItem('localScores') || '[]');
+        const localResult = localScores.find((score: any) => 
+          score.sessionId === sessionId && score.playerId === playerId
+        );
+        
+        if (localResult) {
+          console.log("Found result in local storage:", localResult);
+          setResult({
+            playerName: localResult.playerName,
+            playerId: localResult.playerId,
+            gameType: localResult.gameTypeId,
+            score: localResult.score,
+            timestamp: localResult.timestamp
+          });
+          return;
+        }
+        
+        // If neither server nor local storage has the result, show error
+        throw new Error('Game result not found on server or locally.');
+        
       } catch (err: any) {
+        console.error("Error fetching result:", err);
         setError(err.message || 'Failed to fetch game results.');
       } finally {
         setIsLoading(false);

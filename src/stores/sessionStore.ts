@@ -68,8 +68,12 @@ export const useSessionStore = create<SessionState>((set, get) => {
     });
     if (state.isExpired) {
       // Defer endSession call to ensure it's available
+      // Add guard to prevent infinite loop - only call if session is still active
       queueMicrotask(() => {
-        get().endSession();
+        const currentState = get();
+        if (currentState.currentSession?.isActive) {
+          get().endSession();
+        }
       });
     }
   };
@@ -153,7 +157,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
         // Save final score to backend if authenticated
         if (authStore.session?.access_token) {
           try {
-            await fetch(`${API_BASE_URL}/scores`, {
+            await fetch(`${API_BASE_URL}/scores/user`, {
               method: "POST",
               headers: {
                 Authorization: `Bearer ${authStore.session.access_token}`,

@@ -46,6 +46,204 @@ router.get("/", authenticateUser, requireAdmin, async (req, res) => {
   }
 });
 
+// Create certificate for anonymous users (no authentication required)
+router.post("/anonymous", async (req, res) => {
+  try {
+    const {
+      playerName,
+      playerId,
+      score,
+      gameTypeId,
+      sessionId,
+      rewardType = null,
+    } = req.body;
+
+    // Validate required fields
+    if (!playerName || !playerId || score === undefined || !gameTypeId) {
+      return res.status(400).json({ 
+        error: "Missing required fields: playerName, playerId, score, gameTypeId" 
+      });
+    }
+
+    // Handle gameTypeId - can be either a UUID or a game type name
+    let actualGameTypeId = gameTypeId;
+    
+    // If it's not a UUID, try to look it up by name
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(gameTypeId)) {
+      try {
+        // Look up game type by name
+        const { data: gameTypeData, error: gameTypeError } = await supabase
+          .from("game_types")
+          .select("id")
+          .eq("name", gameTypeId)
+          .single();
+        
+        if (gameTypeError || !gameTypeData) {
+          // If game type doesn't exist, create it
+          const { data: newGameType, error: createError } = await supabase
+            .from("game_types")
+            .insert({
+              name: gameTypeId,
+              description: `Game type for ${gameTypeId}`
+            })
+            .select("id")
+            .single();
+          
+          if (createError || !newGameType) {
+            return res.status(400).json({ 
+              error: `Failed to create game type: ${gameTypeId}` 
+            });
+          }
+          
+          actualGameTypeId = newGameType.id;
+        } else {
+          actualGameTypeId = gameTypeData.id;
+        }
+      } catch (error) {
+        return res.status(400).json({ 
+          error: `Failed to process game type: ${gameTypeId}` 
+        });
+      }
+    }
+
+    const { data, error } = await supabase
+      .from("certificates")
+      .insert({
+        player_name: playerName,
+        player_id: playerId,
+        score,
+        game_type_id: actualGameTypeId,
+        session_id: sessionId,
+        has_won_coffee: rewardType === 'coffee',
+        has_won_prize: rewardType === 'cash_prize',
+        reward_type: rewardType,
+        timestamp: new Date(),
+      })
+      .select();
+
+    if (error || !data || data.length === 0) {
+      console.error("Database error:", error);
+      return res.status(500).json({ error: "Failed to create certificate" });
+    }
+
+    const newCertificate = data[0];
+    
+    // Fetch the game_type_name for the response
+    const { data: gameTypeData, error: gameTypeError } = await supabase
+      .from("game_types")
+      .select("name")
+      .eq("id", newCertificate.game_type_id);
+    
+    newCertificate.game_type_name =
+      gameTypeData && gameTypeData[0] ? gameTypeData[0].name : null;
+    
+    res.status(201).json(newCertificate);
+  } catch (error) {
+    console.error("Error creating anonymous certificate:", error);
+    res.status(500).json({ error: "Failed to create certificate" });
+  }
+});
+
+// Create certificate for authenticated user (no admin required)
+router.post("/user", authenticateUser, async (req, res) => {
+  try {
+    const {
+      playerName,
+      playerId,
+      score,
+      gameTypeId,
+      sessionId,
+      rewardType = null,
+    } = req.body;
+
+    // Validate required fields
+    if (!playerName || !playerId || score === undefined || !gameTypeId) {
+      return res.status(400).json({ 
+        error: "Missing required fields: playerName, playerId, score, gameTypeId" 
+      });
+    }
+
+    // Handle gameTypeId - can be either a UUID or a game type name
+    let actualGameTypeId = gameTypeId;
+    
+    // If it's not a UUID, try to look it up by name
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(gameTypeId)) {
+      try {
+        // Look up game type by name
+        const { data: gameTypeData, error: gameTypeError } = await supabase
+          .from("game_types")
+          .select("id")
+          .eq("name", gameTypeId)
+          .single();
+        
+        if (gameTypeError || !gameTypeData) {
+          // If game type doesn't exist, create it
+          const { data: newGameType, error: createError } = await supabase
+            .from("game_types")
+            .insert({
+              name: gameTypeId,
+              description: `Game type for ${gameTypeId}`
+            })
+            .select("id")
+            .single();
+          
+          if (createError || !newGameType) {
+            return res.status(400).json({ 
+              error: `Failed to create game type: ${gameTypeId}` 
+            });
+          }
+          
+          actualGameTypeId = newGameType.id;
+        } else {
+          actualGameTypeId = gameTypeData.id;
+        }
+      } catch (error) {
+        return res.status(400).json({ 
+          error: `Failed to process game type: ${gameTypeId}` 
+        });
+      }
+    }
+
+    const { data, error } = await supabase
+      .from("certificates")
+      .insert({
+        player_name: playerName,
+        player_id: playerId,
+        score,
+        game_type_id: actualGameTypeId,
+        session_id: sessionId,
+        has_won_coffee: rewardType === 'coffee',
+        has_won_prize: rewardType === 'cash_prize',
+        reward_type: rewardType,
+        timestamp: new Date(),
+      })
+      .select();
+
+    if (error || !data || data.length === 0) {
+      console.error("Database error:", error);
+      return res.status(500).json({ error: "Failed to create certificate" });
+    }
+
+    const newCertificate = data[0];
+    
+    // Fetch the game_type_name for the response
+    const { data: gameTypeData, error: gameTypeError } = await supabase
+      .from("game_types")
+      .select("name")
+      .eq("id", newCertificate.game_type_id);
+    
+    newCertificate.game_type_name =
+      gameTypeData && gameTypeData[0] ? gameTypeData[0].name : null;
+    
+    res.status(201).json(newCertificate);
+  } catch (error) {
+    console.error("Error creating user certificate:", error);
+    res.status(500).json({ error: "Failed to create certificate" });
+  }
+});
+
 router.post(
   "/",
   authenticateUser,

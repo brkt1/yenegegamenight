@@ -1,31 +1,24 @@
 import AdminLayout from "@/Components/AdminLayout";
 import GameTypesTable from "@/Components/admin/GameTypesTable";
-import { createClient } from "@/utils/supabase/server";
 
-export default async function GameTypesPage() {
-  const supabase = createClient();
-  const { data: gameTypes, error } = await supabase
-    .from("game_types")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("Error fetching game types:", error);
-  }
-
+export default function GameTypesPage() {
   return (
     <AdminLayout>
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold">Game Types Management</h1>
-          <a
-            href="/admin/game-types/new"
-            className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700"
-          >
-            Add New Game Type
-          </a>
+      <div className="min-h-screen bg-gray-900 text-white">
+        {/* Header */}
+        <div className="bg-gray-800 border-b border-gray-700 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-yellow-400">Game Types Management</h1>
+              <p className="text-gray-400 mt-1">Configure game categories, routes, and access controls</p>
+            </div>
+          </div>
         </div>
-        <GameTypesTable gameTypes={gameTypes || []} />
+
+        {/* Content */}
+        <div className="p-6">
+          <GameTypesTable />
+        </div>
       </div>
     </AdminLayout>
   );

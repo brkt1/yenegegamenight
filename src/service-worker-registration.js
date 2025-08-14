@@ -1,4 +1,7 @@
-if ('serviceWorker' in navigator) {
+// Only register service worker in production
+// Check if we're in development mode by looking at the hostname
+const isDevelopment = window.location.hostname === 'localhost' && window.location.port !== '80' && window.location.port !== '443';
+if ('serviceWorker' in navigator && !isDevelopment) {
   const swVersion = 'v3'; // Update this when making changes
   window.addEventListener('load', async function() {
     // Unregister old service workers
