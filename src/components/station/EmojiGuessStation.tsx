@@ -21,6 +21,8 @@ interface Emoji {
 
 interface EmojiGuessStationProps {
   tabletId: string;
+  players?: Player[];
+  onGameEnd?: (winner: Player) => void;
 }
 
 const EmojiGuessStation: React.FC<EmojiGuessStationProps> = ({ tabletId }) => {

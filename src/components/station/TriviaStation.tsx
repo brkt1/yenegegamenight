@@ -21,6 +21,8 @@ interface Question {
 
 interface TriviaStationProps {
   tabletId: string;
+  players?: Player[];
+  onGameEnd?: (winner: Player) => void;
 }
 
 const TriviaStation: React.FC<TriviaStationProps> = ({ tabletId }) => {

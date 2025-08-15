@@ -8,6 +8,7 @@ interface LeaderboardEntry {
   winner_name: string;
   wins: number;
   truth_dare_wins: number;
+  ludo_wins: number;
   trivia_wins: number;
   emoji_wins: number;
   last_win: string;

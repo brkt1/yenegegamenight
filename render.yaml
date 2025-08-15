@@ -1,0 +1,47 @@
+services:
+  # Main web application (Frontend)
+  - type: web
+    name: yenegegamenight-frontend
+    env: node
+    buildCommand: npm install && npm run build
+    startCommand: npm run preview
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_API_BASE_URL
+        sync: false
+    autoDeploy: true
+    pullRequestPreviewsEnabled: true
+    healthCheckPath: /
+    plan: starter
+
+  # Backend API server
+  - type: web
+    name: yenegegamenight-backend
+    env: node
+    buildCommand: cd server && npm install
+    startCommand: cd server && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+    autoDeploy: true
+    pullRequestPreviewsEnabled: true
+    healthCheckPath: /health
+    plan: starter
+
+# Environment variables that will be available to all services
+envVars:
+  - key: NODE_ENV
+    value: production
+  - key: RENDER
+    value: true

@@ -10,8 +10,8 @@ interface Player {
 
 interface TruthOrDareStationProps {
   tabletId: string;
-  players: Player[];
-  onGameEnd: (winner: Player) => void;
+  players?: Player[];
+  onGameEnd?: (winner: Player) => void;
 }
 
 const TruthOrDareStation: React.FC<TruthOrDareStationProps> = ({ tabletId, players, onGameEnd }) => {

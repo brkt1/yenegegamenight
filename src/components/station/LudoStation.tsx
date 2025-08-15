@@ -13,8 +13,8 @@ interface Player {
 
 interface LudoStationProps {
   tabletId: string;
-  players: Player[];
-  onGameEnd: (winner: Player) => void;
+  players?: Player[];
+  onGameEnd?: (winner: Player) => void;
 }
 
 const LudoStation: React.FC<LudoStationProps> = ({ tabletId, players: wrapperPlayers, onGameEnd }) => {
@@ -56,8 +56,10 @@ const LudoStation: React.FC<LudoStationProps> = ({ tabletId, players: wrapperPla
     setIsGameActive(false);
     setWinner(winnerPlayer);
     setGamePhase('finished');
-    // Call the wrapper's onGameEnd
-    onGameEnd(winnerPlayer);
+    // Call the wrapper's onGameEnd if available
+    if (onGameEnd) {
+      onGameEnd(winnerPlayer);
+    }
   };
 
   const rollDice = () => {

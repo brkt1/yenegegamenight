@@ -5,7 +5,7 @@ import { VitePWA } from "vite-plugin-pwa";
 // Set API base URL based on environment
 const API_BASE_URL =
   process.env.NODE_ENV === "production"
-    ? "https://api.yenege.com/api"
+    ? process.env.VITE_API_BASE_URL || "https://your-backend-service.onrender.com/api"
     : "http://localhost:3002/api";
 
 export default defineConfig({

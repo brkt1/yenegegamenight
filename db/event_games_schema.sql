@@ -25,6 +25,7 @@ SELECT
   winner_name,
   COUNT(*) as wins,
   COUNT(*) FILTER (WHERE game = 'truth_or_dare') as truth_dare_wins,
+  COUNT(*) FILTER (WHERE game = 'ludo') as ludo_wins,
   COUNT(*) FILTER (WHERE game = 'trivia') as trivia_wins,
   COUNT(*) FILTER (WHERE game = 'emoji_guess') as emoji_wins,
   MAX(played_at) as last_win
@@ -50,6 +51,7 @@ RETURNS TABLE (
   winner_name text,
   wins bigint,
   truth_dare_wins bigint,
+  ludo_wins bigint,
   trivia_wins bigint,
   emoji_wins bigint,
   last_win timestamptz
@@ -61,6 +63,7 @@ AS $$
     winner_name,
     COUNT(*) as wins,
     COUNT(*) FILTER (WHERE game = 'truth_or_dare') as truth_dare_wins,
+    COUNT(*) FILTER (WHERE game = 'ludo') as ludo_wins,
     COUNT(*) FILTER (WHERE game = 'trivia') as trivia_wins,
     COUNT(*) FILTER (WHERE game = 'emoji_guess') as emoji_wins,
     MAX(played_at) as last_win
