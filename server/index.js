@@ -40,6 +40,7 @@ const adminRoutes = require("./routes/adminRoutes");
 const superAdminRoutes = require("./routes/superAdminRoutes");
 const winnerRoutes = require("./routes/winnerRoutes")(pool);
 const leaderboardRoutes = require("./routes/leaderboardRoutes");
+const enhancedLeaderboardRoutes = require("./routes/enhancedLeaderboardRoutes");
 
 app.use("/api/profile_permissions", profileRoutes);
 app.use("/api/gametypes", gameTypeRoutes);
@@ -51,6 +52,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/super-admin", superAdminRoutes);
 app.use("/api/winners", winnerRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
+app.use("/api/enhanced-leaderboard", enhancedLeaderboardRoutes);
 app.use("/api/enhanced-cards", enhancedCardRoutes);
 
 // Health check
@@ -98,5 +100,7 @@ pool
 
 module.exports = app;
 
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {});
+const PORT = process.env.PORT || 3002;
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});

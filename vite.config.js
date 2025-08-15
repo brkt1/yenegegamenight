@@ -6,7 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 const API_BASE_URL =
   process.env.NODE_ENV === "production"
     ? "https://api.yenege.com/api"
-    : "http://localhost:3001/api";
+    : "http://localhost:3002/api";
 
 export default defineConfig({
   define: {
@@ -98,7 +98,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: 'http://localhost:3002',
         changeOrigin: true,
         secure: false,
       }
