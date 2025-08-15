@@ -1,15 +1,21 @@
-import { Html5Qrcode } from "html5-qrcode";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaCamera,
+  FaCrown,
+  FaGamepad,
+  FaHandRock,
   FaKeyboard,
   FaQrcode,
-  FaRedo
+  FaQuestionCircle,
+  FaRedo,
+  FaSmile
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQRScanner } from "../../hooks/useQRScanner";
 import { useAuthStore } from "../../stores/authStore";
 import { useSessionStore } from "../../stores/sessionStore";
 import { supabase } from "../../supabaseClient";
+import ScannerContainer from "./ScannerContainer";
 
 interface ScannedCardData {
   id: string;
@@ -45,137 +51,121 @@ const EnhancedQRScanner: React.FC = () => {
 
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [cameras, setCameras] = useState<any[]>([]);
   const [selectedCamera, setSelectedCamera] = useState<string | null>(null);
   const [hasCameraAccess, setHasCameraAccess] = useState(false);
-  const [isScanning, setIsScanning] = useState(false);
   const [scannedCard, setScannedCard] = useState<ScannedCardData | null>(null);
   const [availableRoutes, setAvailableRoutes] = useState<GameRoute[]>([]);
   const [selectedRoute, setSelectedRoute] = useState<string>("");
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
 
   const scannerRef = useRef<HTMLDivElement>(null);
-  const html5QrCode = useRef<Html5Qrcode | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const gameRoutes: GameRoute[] = React.useMemo(
+  const gameRoutes: GameRoute[] = useMemo(
     () => [
       {
         id: "trivia",
         name: "Trivia Game",
         path: "/trivia-game",
         description: "Answer trivia questions to win!",
+        icon: FaQuestionCircle,
+        accentColor: "bg-gold-primary"
       },
       {
         id: "truth-dare",
         name: "Truth or Dare",
         path: "/truth-or-dare",
         description: "Play truth or dare challenges.",
+        icon: FaGamepad,
+        accentColor: "bg-gold-secondary"
       },
       {
         id: "rock-paper-scissors",
         name: "Rock Paper Scissors",
         path: "/rock-paper-scissors",
         description: "Classic rock paper scissors game.",
+        icon: FaHandRock,
+        accentColor: "bg-gold-primary"
       },
       {
         id: "emoji",
         name: "Emoji Game",
         path: "/emoji-game",
         description: "Guess the emoji meanings!",
+        icon: FaSmile,
+        accentColor: "bg-gold-secondary"
       },
     ],
     []
   );
 
+  // Use the new QR scanner hook
+  const { startScanner, stopScanner, isScanning, cameras, getCameras } = useQRScanner({
+    onScan: handleScan,
+    onError: setError,
+  });
+
+  // Request camera access
   const requestCameraAccess = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      setHasCameraAccess(true);
-      stream.getTracks().forEach((track) => track.stop());
+      stream.getTracks().forEach(track => track.stop()); // Stop the stream immediately
       return true;
     } catch (err) {
-      setError("Camera access required - Please enable in browser settings");
-      setHasCameraAccess(false);
+      console.error('Camera access denied:', err);
       return false;
     }
   }, []);
 
-  const getCameras = useCallback(async () => {
-    try {
-      const hasAccess = await requestCameraAccess();
-      if (!hasAccess) return;
-
-      const devices = await Html5Qrcode.getCameras();
-      if (devices?.length) {
-        setCameras(devices);
-        setSelectedCamera(devices[0].id);
-      }
-    } catch (err) {
-      setError("Failed to get camera devices");
-    }
-  }, [requestCameraAccess]);
-
   const initScanner = useCallback(async () => {
-    if (!selectedCamera || !scannerRef.current || !hasCameraAccess) return;
-
-    const user = (await supabase.auth.getUser()).data.user;
-    if (!user) {
+    if (!hasCameraAccess) {
       setShowLoginModal(true);
       return;
     }
 
     try {
-      if (html5QrCode.current?.isScanning) {
-        await html5QrCode.current.stop();
+      if (!scannerRef.current) {
+        throw new Error('Scanner container not ready');
       }
 
-      const container = scannerRef.current;
-      html5QrCode.current = new Html5Qrcode(container.id);
-      setIsScanning(true);
-
-      await html5QrCode.current.start(
-        selectedCamera,
-        {
-          fps: 10,
-          qrbox: undefined,
-          aspectRatio: 1.0,
-          disableFlip: false,
-        },
-        (decodedText) => handleScan(decodedText),
-        (errorMessage) => {
-          if (!errorMessage.includes("NotFoundException")) {
-            console.warn("Scanner error:", errorMessage);
-          }
-        }
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error && err.message.includes("permission")
-          ? "Camera access denied - check browser settings"
-          : "Failed to initialize scanner"
-      );
-      setIsScanning(false);
-    }
-  }, [selectedCamera, hasCameraAccess]);
-
-  const stopScanner = useCallback(async () => {
-    try {
-      if (
-        html5QrCode.current?.isScanning &&
-        !(html5QrCode.current as any)._isStopping
-      ) {
-        (html5QrCode.current as any)._isStopping = true;
-        await html5QrCode.current.stop();
-        html5QrCode.current.clear();
-        (html5QrCode.current as any)._isStopping = false;
+      if (!selectedCamera) {
+        throw new Error('No camera selected');
       }
-      setIsScanning(false);
-    } catch (err) {
-      console.error("Error stopping scanner:", err);
+
+      // Clear any previous error
+      setError(null);
+      
+      // Ensure container has proper ID for HTML5 QR scanner
+      if (!scannerRef.current.id) {
+        scannerRef.current.id = 'qr-reader';
+      }
+      
+      // Pass the container element directly
+      await startScanner(selectedCamera, scannerRef.current);
+    } catch (err: any) {
+      console.error('Scanner initialization error:', err);
+      
+      let errorMessage = "Failed to initialize scanner";
+      
+      if (err.message?.includes("permission") || err.name === 'NotAllowedError') {
+        errorMessage = "Camera access denied - please check browser settings and refresh";
+      } else if (err.message?.includes("NotFoundError")) {
+        errorMessage = "Selected camera not found - please try a different camera";
+      } else if (err.message?.includes("NotReadableError")) {
+        errorMessage = "Camera is busy - please close other apps using the camera";
+      } else if (err.message?.includes("NotSupportedError")) {
+        errorMessage = "Camera not supported - please try a different browser";
+      } else if (err.message?.includes("Container element not found")) {
+        errorMessage = "Scanner container not ready - please wait and try again";
+      } else if (err.message?.includes("Scanner container not ready")) {
+        errorMessage = "Scanner container not ready - please wait and try again";
+      }
+      
+      setError(errorMessage);
     }
-  }, []);
+  }, [selectedCamera, hasCameraAccess, startScanner]);
 
   const activateCard = async (cardNumber: string, userId: string) => {
     try {
@@ -221,134 +211,131 @@ const EnhancedQRScanner: React.FC = () => {
     }
   };
 
-  const handleScan = useCallback(
-    async (scannedData: string) => {
-      if (isLoading) return;
-      setIsLoading(true);
-      setError(null);
+  async function handleScan(scannedData: string) {
+    if (isLoading) return;
+    setIsLoading(true);
+    setError(null);
 
-      try {
-        const cardNumber = scannedData.replace(/\D/g, "");
-        if (!/^\d{13}$/.test(cardNumber)) {
-          setError("Invalid card format. Please scan a valid Yenege card.");
-          setIsLoading(false);
-          return;
-        }
-
-        let user = null;
-        try {
-          const { data, error } = await supabase.auth.getUser();
-          if (error) {
-            setError("Failed to get user session. Please try logging in again.");
-            setIsLoading(false);
-            return;
-          }
-          user = data.user;
-        } catch (err) {
-          setError("An unexpected error occurred while getting user session.");
-          setIsLoading(false);
-          return;
-        }
-
-        if (!user) {
-          setShowLoginModal(true);
-          setIsLoading(false);
-          return;
-        }
-
-        const result = await activateCard(cardNumber, user.id);
-        if (!result.success) {
-          setError(result.error ?? "Activation failed");
-          setIsLoading(false);
-          return;
-        }
-        const activation = result.card;
-
-        // Determine the game to play automatically based on card
-        const allowedGames = gameRoutes.filter((game) => {
-          return activation.effective_routes.some((route: string) => {
-            const routeNorm = route.trim().toLowerCase();
-            return (
-              routeNorm === game.id.toLowerCase() ||
-              routeNorm === game.name.trim().toLowerCase() ||
-              routeNorm ===
-                game.path.replace(/^\//, "").replace(/-/g, " ").toLowerCase() ||
-              routeNorm === game.path.toLowerCase()
-            );
-          });
-        });
-
-        if (allowedGames.length === 0) {
-          setError("No games available for this card. Please contact support.");
-          setIsLoading(false);
-          return;
-        }
-
-        // MVP: Automatically select the first available game based on route_access
-        const selectedGame = allowedGames[0];
-        
-        const cardData: ScannedCardData = {
-          id: activation.id,
-          card_number: activation.card_number.toString(),
-          duration: activation.duration,
-          game_type_id: activation.game_type_id, // This is the UUID from game_types table
-          game_name: activation.game_name,
-          game_description: activation.game_description,
-          card_routes: activation.card_routes || [],
-          game_routes: activation.game_routes || [],
-          effective_routes: activation.effective_routes || [],
-          activated: activation.activated,
-          activated_at: activation.activated_at,
-          used: activation.used,
-          allowedGames,
-        };
-
-        if (activation.used) {
-          setError("This card has already been used. Please scan a new card.");
-          setIsLoading(false);
-          return;
-        }
-
-        // Show success message briefly, then auto-launch
-        setScannedCard(cardData);
-        
-        // Auto-launch game after 1.5 seconds (user sees success message)
-        setTimeout(async () => {
-          try {
-            await startSession(
-              selectedGame.id, // Use the selected game's ID (e.g., 'trivia', 'truth-dare')
-              `Player_${Date.now()}`, // Generate a player name
-              cardData.duration * 60, // Duration in seconds
-              cardData.game_type_id // Database UUID for backend operations
-            );
-            
-            // Navigate directly to the selected game based on card's route_access
-            navigate(selectedGame.path, {
-              state: {
-                cardDetails: cardData,
-                playerId: cardData.id,
-                fromScanner: true,
-                autoLaunched: true,
-                selectedGameId: selectedGame.id, // Pass the selected game ID
-              },
-            });
-
-            await stopScanner();
-          } catch (err) {
-            setError("Failed to start game. Please try again.");
-            setIsLoading(false);
-          }
-        }, 1500);
-      } catch (err) {
-        console.error("Unexpected error in handleScan:", err);
-        setError(
-          "Failed to process card. Please try again or contact support."
-        );
+    try {
+      const cardNumber = scannedData.replace(/\D/g, "");
+      if (!/^\d{13}$/.test(cardNumber)) {
+        setError("Invalid card format. Please scan a valid Yenege card.");
         setIsLoading(false);
+        return;
       }
-    },
-    [isLoading, stopScanner, startSession, navigate]
-  );
+
+      let user = null;
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (error) {
+          setError("Failed to get user session. Please try logging in again.");
+          setIsLoading(false);
+          return;
+        }
+        user = data.user;
+      } catch (err) {
+        setError("An unexpected error occurred while getting user session.");
+        setIsLoading(false);
+        return;
+      }
+
+      if (!user) {
+        setShowLoginModal(true);
+        setIsLoading(false);
+        return;
+      }
+
+      const result = await activateCard(cardNumber, user.id);
+      if (!result.success) {
+        setError(result.error ?? "Activation failed");
+        setIsLoading(false);
+        return;
+      }
+      const activation = result.card;
+
+      // Determine the game to play automatically based on card
+      const allowedGames = gameRoutes.filter((game) => {
+        return activation.effective_routes.some((route: string) => {
+          const routeNorm = route.trim().toLowerCase();
+          return (
+            routeNorm === game.id.toLowerCase() ||
+            routeNorm === game.name.trim().toLowerCase() ||
+            routeNorm ===
+              game.path.replace(/^\//, "").replace(/-/g, " ").toLowerCase() ||
+            routeNorm === game.path.toLowerCase()
+          );
+        });
+      });
+
+      if (allowedGames.length === 0) {
+        setError("No games available for this card. Please contact support.");
+        setIsLoading(false);
+        return;
+      }
+
+      // MVP: Automatically select the first available game based on route_access
+      const selectedGame = allowedGames[0];
+      
+      const cardData: ScannedCardData = {
+        id: activation.id,
+        card_number: activation.card_number.toString(),
+        duration: activation.duration,
+        game_type_id: activation.game_type_id,
+        game_name: activation.game_name,
+        game_description: activation.game_description,
+        card_routes: activation.card_routes || [],
+        game_routes: activation.game_routes || [],
+        effective_routes: activation.effective_routes || [],
+        activated: activation.activated,
+        activated_at: activation.activated_at,
+        used: activation.used,
+        allowedGames,
+      };
+
+      if (activation.used) {
+        setError("This card has already been used. Please scan a new card.");
+        setIsLoading(false);
+        return;
+      }
+
+      // Show success message briefly, then auto-launch
+      setScannedCard(cardData);
+      
+      // Auto-launch game after 1.5 seconds (user sees success message)
+      setTimeout(async () => {
+        try {
+          await startSession(
+            selectedGame.id,
+            `Player_${Date.now()}`,
+            cardData.duration * 60,
+            cardData.game_type_id
+          );
+          
+          // Navigate directly to the selected game based on card's route_access
+          navigate(selectedGame.path, {
+            state: {
+              cardDetails: cardData,
+              playerId: cardData.id,
+              fromScanner: true,
+              autoLaunched: true,
+              selectedGameId: selectedGame.id,
+            },
+          });
+
+          await stopScanner();
+        } catch (err) {
+          setError("Failed to start game. Please try again.");
+          setIsLoading(false);
+        }
+      }, 1500);
+    } catch (err) {
+      console.error("Unexpected error in handleScan:", err);
+      setError(
+        "Failed to process card. Please try again or contact support."
+      );
+      setIsLoading(false);
+    }
+  }
 
   const resetScanner = () => {
     setScannedCard(null);
@@ -361,11 +348,15 @@ const EnhancedQRScanner: React.FC = () => {
   const handleManualEntry = () => {
     const manualInput = prompt("Enter 13-digit card number:");
     if (manualInput) {
-      handleScan(manualInput);
+      // Validate the input
+      const cardNumber = manualInput.replace(/\D/g, "");
+      if (!/^\d{13}$/.test(cardNumber)) {
+        alert("Please enter a valid 13-digit card number (numbers only)");
+        return;
+      }
+      handleScan(cardNumber);
     }
   };
-
-
 
   // Effect to handle session expiration messages
   useEffect(() => {
@@ -376,29 +367,46 @@ const EnhancedQRScanner: React.FC = () => {
     }
   }, [location.state]);
 
-
-
+  // Initialize cameras on mount
   useEffect(() => {
-    getCameras();
-    return () => {
-      stopScanner();
+    const initializeCameras = async () => {
+      try {
+        // Request camera access first
+        const hasAccess = await requestCameraAccess();
+        if (hasAccess) {
+          setHasCameraAccess(true);
+          const defaultCamera = await getCameras();
+          if (defaultCamera) {
+            setSelectedCamera(defaultCamera);
+          }
+        } else {
+          setHasCameraAccess(false);
+          setError("Camera access denied. Please allow camera access and refresh the page.");
+        }
+      } catch (err) {
+        console.error('Failed to initialize cameras:', err);
+        setError("Failed to initialize cameras. Please refresh and try again.");
+      } finally {
+        setIsInitializing(false);
+      }
     };
-  }, [getCameras, stopScanner]);
+    
+    initializeCameras();
+  }, [getCameras, requestCameraAccess]);
 
+  // Initialize scanner when camera is selected
   useEffect(() => {
-    if (selectedCamera && hasCameraAccess && !scannedCard) {
+    if (selectedCamera && hasCameraAccess && !scannedCard && !isInitializing) {
       initScanner();
     }
-    return () => {
-      stopScanner();
-    };
-  }, [selectedCamera, hasCameraAccess, initScanner, stopScanner, scannedCard]);
+  }, [selectedCamera, hasCameraAccess, initScanner, scannedCard, isInitializing]);
 
+  // Handle visibility changes
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.hidden) {
         stopScanner();
-      } else if (hasCameraAccess && !scannedCard) {
+      } else if (hasCameraAccess && !scannedCard && !isInitializing) {
         initScanner();
       }
     };
@@ -406,10 +414,59 @@ const EnhancedQRScanner: React.FC = () => {
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () =>
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [stopScanner, initScanner, hasCameraAccess, scannedCard]);
+  }, [stopScanner, initScanner, hasCameraAccess, scannedCard, isInitializing]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      stopScanner();
+    };
+  }, [stopScanner]);
+
+  if (isInitializing) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-black-primary to-black-secondary text-cream flex items-center justify-center p-4">
+        <div className="w-full max-w-2xl">
+          <div className="bg-black-secondary rounded-2xl shadow-2xl overflow-hidden border border-gold-primary/20">
+            <div className="bg-gradient-to-r from-gold-primary to-gold-secondary p-6 text-center">
+              <h1 className="text-2xl font-bold text-black-primary flex items-center justify-center gap-3">
+                <FaQrcode className="text-xl" /> CARD SCANNER
+              </h1>
+            </div>
+            <div className="p-6 text-center">
+              <div className="inline-flex items-center gap-2 animate-pulse">
+                <svg className="animate-spin h-8 w-8 text-gold-primary" viewBox="0 0 24 24">
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    fill="none"
+                    strokeWidth="4"
+                    className="opacity-25 stroke-current"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  />
+                </svg>
+                <span className="text-gold-light">Initializing scanner...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-black-primary to-black-secondary text-cream flex items-center justify-center p-4">
+    <div className="min-h-screen bg-black-primary text-cream">
+      {/* Decorative background elements */}
+      <div className="fixed inset-0 overflow-hidden opacity-10">
+        <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-gold-primary filter blur-3xl"></div>
+        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full bg-gold-secondary filter blur-3xl"></div>
+      </div>
+
       {showLoginModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
           <div className="bg-black-secondary rounded-2xl shadow-2xl border border-gold-primary/30 p-8 max-w-md w-full text-center">
@@ -443,93 +500,102 @@ const EnhancedQRScanner: React.FC = () => {
           </div>
         </div>
       )}
-      <div className="w-full max-w-2xl">
-        <div className="bg-black-secondary rounded-2xl shadow-2xl overflow-hidden border border-gold-primary/20">
-          <div className="bg-gradient-to-r from-gold-primary to-gold-secondary p-6 text-center">
-            <h1 className="text-2xl font-bold text-black-primary flex items-center justify-center gap-3">
-              <FaQrcode className="text-xl" /> CARD SCANNER
+
+      <div className="relative min-h-screen flex flex-col items-center justify-center p-6 max-w-7xl mx-auto">
+        <div className="w-full max-w-4xl">
+          {/* Header Section */}
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center mb-6 px-6 py-2 rounded-full bg-black-secondary border border-gray-dark shadow-sm">
+              <FaCrown className="text-gold-primary mr-2" />
+              <span className="font-medium text-gold-light">PREMIUM SCANNER</span>
+            </div>
+            
+            <h1 className="text-4xl md:text-6xl font-bold text-white mb-4">
+              <span className="text-gold-primary">Yenege</span> Card Scanner
             </h1>
-            <p className="text-sm text-black-secondary mt-1 opacity-90">
-              Scan your Yenege game card to access available games
-            </p>
+            
+            <div className="max-w-2xl mx-auto">
+              <p className="text-lg text-gray-light mb-6">
+                Scan your premium Yenege game card to unlock exclusive gaming experiences
+              </p>
+              
+              <div className="h-px bg-gradient-to-r from-transparent via-gray-medium to-transparent my-6"></div>
+              
+              <div className="flex flex-wrap justify-center gap-4">
+                <div className="flex items-center text-sm">
+                  <div className="w-2 h-2 rounded-full bg-gold-primary mr-2"></div>
+                  <span className="text-gray-light">Instant activation</span>
+                </div>
+                <div className="flex items-center text-sm">
+                  <div className="w-2 h-2 rounded-full bg-gold-primary mr-2"></div>
+                  <span className="text-gray-light">Premium games</span>
+                </div>
+                <div className="flex items-center text-sm">
+                  <div className="w-2 h-2 rounded-full bg-gold-primary mr-2"></div>
+                  <span className="text-gray-light">Secure scanning</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="p-6">
+          {/* Scanner Card */}
+          <div className="bg-black-secondary rounded-2xl shadow-2xl overflow-hidden border border-gold-primary/20">
             {!scannedCard ? (
               <>
-                {cameras.length > 0 && (
+                {hasCameraAccess && cameras.length > 1 && (
                   <div className="mb-4">
-                    <label className="block text-gold-light text-sm font-medium mb-2">
-                      Camera Selection
+                    <label htmlFor="camera-select" className="block text-sm font-medium text-gold-light mb-2">
+                      Select Camera:
                     </label>
                     <select
-                      value={selectedCamera || ""}
+                      id="camera-select"
+                      value={selectedCamera || ''}
                       onChange={(e) => setSelectedCamera(e.target.value)}
-                      className="w-full p-3 bg-gray-dark text-cream rounded-lg border border-gray-medium focus:border-gold-primary focus:ring-1 focus:ring-gold-primary"
-                      aria-label="Camera Selection"
+                      className="w-full bg-black-secondary border border-gold-primary/30 rounded-lg px-3 py-2 text-gold-light focus:outline-none focus:ring-2 focus:ring-gold-primary/50"
                     >
                       {cameras.map((camera) => (
-                        <option key={camera.id} value={camera.id}>
-                          {camera.label || `Camera ${camera.id}`}
+                        <option key={camera.deviceId} value={camera.deviceId}>
+                          {camera.label || `Camera ${camera.deviceId}`}
                         </option>
                       ))}
                     </select>
                   </div>
                 )}
 
-                <div className="relative mb-6 border-2 border-gold-primary rounded-lg overflow-hidden bg-black-primary">
-                  <div
-                    id="scanner-container"
-                    ref={scannerRef}
-                    className="h-64 w-full flex items-center justify-center relative min-h-[256px]"
+                <div className="p-6">
+                  <ScannerContainer
+                    isScanning={isScanning}
+                    hasCameraAccess={hasCameraAccess}
+                    onRetryCamera={getCameras}
                   >
-                    {!hasCameraAccess ? (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-4">
-                        <FaCamera className="text-4xl text-gold-primary" />
-                        <button
-                          onClick={getCameras}
-                          className="bg-gold-primary text-black-primary py-2 px-6 rounded-lg hover:bg-gold-secondary transition-colors flex items-center gap-2"
-                        >
-                          <FaRedo /> Enable Camera
-                        </button>
-                        <p className="text-center text-gold-light text-sm">
-                          Camera access is required to scan QR codes
-                        </p>
-                      </div>
-                    ) : isScanning ? (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="absolute inset-0 bg-black-pure opacity-70" />
-                        <div className="relative z-10 w-[min(300px,80vw)] h-[min(300px,80vw)]">
-                          <div className="absolute top-0 left-0 w-1/4 h-1/4 border-t-4 border-l-4 border-gold-primary rounded-tl-lg" />
-                          <div className="absolute top-0 right-0 w-1/4 h-1/4 border-t-4 border-r-4 border-gold-primary rounded-tr-lg" />
-                          <div className="absolute bottom-0 left-0 w-1/4 h-1/4 border-b-4 border-l-4 border-gold-primary rounded-bl-lg" />
-                          <div className="absolute bottom-0 right-0 w-1/4 h-1/4 border-b-4 border-r-4 border-gold-primary rounded-br-lg" />
-                          <div className="absolute top-0 left-0 w-full h-1 bg-gold-secondary animate-scan-line" />
-                        </div>
-                      </div>
-                    ) : null}
+                    <div
+                      ref={scannerRef}
+                      id="qr-reader"
+                      className="absolute inset-0 w-full h-full min-h-[300px]"
+                      style={{ minHeight: '300px' }}
+                    />
+                  </ScannerContainer>
+
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <button
+                      onClick={handleManualEntry}
+                      className="flex items-center justify-center gap-2 bg-gray-dark hover:bg-gray-medium text-gold-light py-3 px-4 rounded-lg border border-gold-primary/30 transition-colors"
+                    >
+                      <FaKeyboard /> Manual Entry
+                    </button>
+
+                    <button
+                      onClick={initScanner}
+                      disabled={!hasCameraAccess}
+                      className="flex items-center justify-center gap-2 bg-gold-primary hover:bg-gold-secondary text-black-primary py-3 px-4 rounded-lg font-medium transition-colors disabled:opacity-50"
+                    >
+                      <FaCamera /> {isScanning ? "Scanning..." : "Start Scan"}
+                    </button>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <button
-                    onClick={handleManualEntry}
-                    className="flex items-center justify-center gap-2 bg-gray-dark hover:bg-gray-medium text-gold-light py-3 px-4 rounded-lg border border-gold-primary/30 transition-colors"
-                  >
-                    <FaKeyboard /> Manual Entry
-                  </button>
-
-                  <button
-                    onClick={initScanner}
-                    disabled={!hasCameraAccess}
-                    className="flex items-center justify-center gap-2 bg-gold-primary hover:bg-gold-secondary text-black-primary py-3 px-4 rounded-lg font-medium transition-colors disabled:opacity-50"
-                  >
-                    <FaCamera /> {isScanning ? "Scanning..." : "Start Scan"}
-                  </button>
                 </div>
               </>
             ) : (
-              <div className="space-y-6">
+              <div className="p-6 space-y-6">
                 <div className="bg-green-900/20 border border-green-500/30 rounded-lg p-4">
                   <h3 className="text-green-400 font-bold text-lg mb-3">
                     ✅ Card Scanned Successfully!
@@ -572,7 +638,7 @@ const EnhancedQRScanner: React.FC = () => {
                         <span className="text-gold-light font-semibold">
                           Available Games:
                         </span>{" "}
-                        {availableRoutes.length}
+                        {scannedCard.allowedGames.length}
                       </p>
                       <p>
                         <span className="text-gold-light font-semibold">
@@ -584,7 +650,7 @@ const EnhancedQRScanner: React.FC = () => {
                   </div>
                 </div>
 
-                {/* MVP: Show auto-launch countdown */}
+                {/* Auto-launch countdown */}
                 <div className="mt-4 text-center">
                   <div className="text-green-400 text-lg font-bold">
                     🎮 Launching {scannedCard.allowedGames[0]?.name}...
@@ -603,14 +669,13 @@ const EnhancedQRScanner: React.FC = () => {
                   </button>
                   <button
                     onClick={() => {
-                      // Allow manual launch if user wants to start immediately
                       const selectedGame = scannedCard.allowedGames[0];
                       if (selectedGame) {
                         startSession(
-                          selectedGame.id, // Use the selected game's ID (e.g., 'trivia', 'truth-dare')
-                          `Player_${Date.now()}`, // Generate a player name
-                          scannedCard.duration * 60, // Duration in seconds
-                          scannedCard.game_type_id // Database UUID for backend operations
+                          selectedGame.id,
+                          `Player_${Date.now()}`,
+                          scannedCard.duration * 60,
+                          scannedCard.game_type_id
                         ).then(() => {
                           navigate(selectedGame.path, {
                             state: {
@@ -618,7 +683,7 @@ const EnhancedQRScanner: React.FC = () => {
                               playerId: scannedCard.id,
                               fromScanner: true,
                               autoLaunched: true,
-                              selectedGameId: selectedGame.id, // Pass the selected game ID
+                              selectedGameId: selectedGame.id,
                             },
                           });
                         });
@@ -636,25 +701,61 @@ const EnhancedQRScanner: React.FC = () => {
               <div className="p-4 mb-4 bg-red-900/20 rounded-lg border-l-4 border-red-500">
                 <div className="text-red-300">
                   <p className="font-medium whitespace-pre-line">{error}</p>
-                  {error.includes("Camera access") && (
+                  
+                  <div className="mt-4 space-y-2">
+                    {/* Retry buttons based on error type */}
+                    {error?.includes("Camera access") && (
+                      <button
+                        onClick={async () => {
+                          setError(null);
+                          const hasAccess = await requestCameraAccess();
+                          if (hasAccess) {
+                            setHasCameraAccess(true);
+                            const defaultCamera = await getCameras();
+                            if (defaultCamera) {
+                              setSelectedCamera(defaultCamera);
+                            }
+                          }
+                        }}
+                        className="w-full bg-gold-primary text-black-primary py-2 rounded-lg hover:bg-gold-secondary transition-colors flex items-center justify-center gap-2"
+                      >
+                        <FaRedo /> Retry Camera Access
+                      </button>
+                    )}
+                    
+                    {error?.includes("Failed to initialize") && (
+                      <button
+                        onClick={() => {
+                          setError(null);
+                          initScanner();
+                        }}
+                        className="w-full bg-gold-primary text-black-primary py-2 rounded-lg hover:bg-gold-secondary transition-colors flex items-center justify-center gap-2"
+                      >
+                        <FaRedo /> Retry Scanner
+                      </button>
+                    )}
+                    
+                    {/* Manual entry option */}
                     <button
-                      onClick={getCameras}
-                      className="w-full mt-3 bg-gold-primary text-black-primary py-2 rounded-lg hover:bg-gold-secondary transition-colors flex items-center justify-center gap-2"
+                      onClick={handleManualEntry}
+                      className="w-full bg-gray-dark text-gold-light py-2 rounded-lg hover:bg-gray-medium transition-colors flex items-center justify-center gap-2"
                     >
-                      <FaRedo /> Retry Camera Access
+                      <FaKeyboard /> Enter Card Number Manually
                     </button>
-                  )}
-                  <button
-                    className="w-full mt-3 bg-gold-primary text-black-primary py-2 rounded-lg hover:bg-gold-secondary transition-colors flex items-center justify-center gap-2"
-                    onClick={() => {
-                      window.open(
-                        "mailto:support@yenege.com?subject=Card%20Scan%20Issue&body=Describe%20your%20issue%20here.",
-                        "_blank"
-                      );
-                    }}
-                  >
-                    Contact Support
-                  </button>
+                    
+                    {/* Contact support */}
+                    <button
+                      className="w-full bg-gold-primary text-black-primary py-2 rounded-lg hover:bg-gold-secondary transition-colors flex items-center justify-center gap-2"
+                      onClick={() => {
+                        window.open(
+                          "mailto:support@yenege.com?subject=Card%20Scan%20Issue&body=Describe%20your%20issue%20here.",
+                          "_blank"
+                        );
+                      }}
+                    >
+                      Contact Support
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

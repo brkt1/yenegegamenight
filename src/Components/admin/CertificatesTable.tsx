@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../../supabaseClient';
-import LoadingSpinner from '../utility/LoadingSpinner';
 import Error from '../utility/Error';
+import LoadingSpinner from '../utility/LoadingSpinner';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -140,22 +140,23 @@ const CertificatesTable = () => {
                             ? 'bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 hover:border-red-500/50' 
                             : 'bg-green-500/20 hover:bg-green-500/30 text-green-400 border border-green-500/30 hover:border-green-500/50'
                         }`}
-                  >
-                    {cert.paid ? 'Mark Unpaid' : 'Mark Paid'}
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {certificates.length === 0 && (
-              <tr>
-                <td colSpan="6" className="px-6 py-6 text-center text-gray-light">
-                  No certificates found
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                      >
+                        {cert.paid ? 'Mark Unpaid' : 'Mark Paid'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {certificates.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-6 text-center text-gray-light">
+                      No certificates found
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
 
       {/* Pagination */}
       {totalPages > 1 && (
@@ -195,6 +196,7 @@ const CertificatesTable = () => {
           <p className="text-gray-medium">Certificates will appear here once games are completed</p>
         </div>
       )}
+      </div>
     </div>
   );
 };

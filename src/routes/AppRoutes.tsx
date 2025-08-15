@@ -34,6 +34,15 @@ const SuperAdminPanel = lazy(
 );
 const Login = lazy(() => import("../Components/auth/Login"));
 
+// Event Night Station Components
+const TruthOrDareStation = lazy(() => import("../components/station/TruthOrDareStation"));
+const LudoStation = lazy(() => import("../components/station/LudoStation"));
+const TriviaStation = lazy(() => import("../components/station/TriviaStation"));
+const EmojiGuessStation = lazy(() => import("../components/station/EmojiGuessStation"));
+const EventLeaderboard = lazy(() => import("../components/station/EventLeaderboard"));
+const EventNightLanding = lazy(() => import("../components/station/EventNightLanding"));
+const Ludo3DDemo = lazy(() => import("../components/station/Ludo3DDemo"));
+
 // Enhanced Card System Components
 const EnhancedCardGenerator = lazy(
   () => import("../Components/cards/EnhancedCardGenerator")
@@ -98,6 +107,7 @@ const AppRoutes: React.FC = () => (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Landing />} />
+      <Route path="/event-night" element={<EventNightLanding />} />
       <Route path="/game-select" element={<EnhancedQRScanner />} />
       <Route path="/thank-you" element={<ThankYou />} />
       <Route path="/access-denied" element={<AccessDenied />} />
@@ -195,6 +205,51 @@ const AppRoutes: React.FC = () => (
           </ProtectedRoute>
         }
       />
+
+      {/* Event Night Station Routes */}
+      <Route path="/station/truth-or-dare" element={
+        <StationWrapper 
+          gameType="truth_or_dare"
+          tabletId="tablet_1"
+          gameTitle="Truth or Dare"
+          gameDescription="Answer truthfully or complete daring challenges with your friends!"
+          isGameActive={false}
+          onGameStart={() => {}}
+          onGameEnd={() => {}}
+        >
+          <TruthOrDareStation tabletId="tablet_1" />
+        </StationWrapper>
+      } />
+      <Route path="/station/trivia" element={
+        <StationWrapper 
+          gameType="trivia"
+          tabletId="tablet_2"
+          gameTitle="Trivia Challenge"
+          gameDescription="Test your knowledge with exciting trivia questions!"
+          isGameActive={false}
+          onGameStart={() => {}}
+          onGameEnd={() => {}}
+        >
+          <TriviaStation tabletId="tablet_2" />
+        </StationWrapper>
+      } />
+      <Route path="/station/emoji-guess" element={
+        <StationWrapper 
+          gameType="emoji_guess"
+          tabletId="tablet_3"
+          gameTitle="Emoji Guess"
+          gameDescription="Guess the emoji and win points!"
+          isGameActive={false}
+          onGameStart={() => {}}
+          onGameEnd={() => {}}
+        >
+          <EmojiGuessStation tabletId="tablet_3" />
+        </StationWrapper>
+      } />
+      <Route path="/event-leaderboard" element={<EventLeaderboard />} />
+      
+      {/* 3D Ludo Demo Route */}
+      <Route path="/ludo-3d-demo" element={<Ludo3DDemo />} />
 
       {/* Admin Routes */}
       <Route
